@@ -38,7 +38,14 @@
     "whatsNew": "What's new",
     "howToUpdate": "How to update",
     "nextSync": "Next sync",
-    "syncQueued": "A sync is already running. Yours runs right after it."
+    "syncQueued": "A sync is already running. Yours runs right after it.",
+    "updateNow": "Update now",
+    "updateTitle": "Update to {latest}?",
+    "updateBody": "CloudFormation updates this stack to the new release. It usually takes 5 to 15 minutes. Syncs keep running, and if anything fails the stack goes back to {current} on its own.",
+    "confirmUpdate": "Update",
+    "updating": "Updating to {latest}… You can close this page; the update carries on.",
+    "updated": "Updated to {version}",
+    "updateFailed": "The update did not finish, so the stack went back to the previous version. {reason}"
   },
   "accounts": {
     "title": "Accounts",
@@ -272,7 +279,10 @@
     "client_rejected": "Google rejected the OAuth client. Run the setup again from Settings and paste a new client JSON.",
     "google_failed": "Google couldn't finish connecting. Try again.",
     "no_refresh_token": "Google didn't return a refresh token. Connect again.",
-    "access_denied": "Connecting was cancelled on Google's screen."
+    "access_denied": "Connecting was cancelled on Google's screen.",
+    "update_unavailable": "This stack can't update itself yet. Update it once in CloudFormation.",
+    "up_to_date": "This stack is already up to date.",
+    "update_running": "An update is already running."
   },
   "time": {
     "justNow": "Just now",
@@ -291,6 +301,7 @@
     "disconnected": "{calendar_id} disconnected",
     "account_error": "{calendar_id}: sign-in expired",
     "setup_complete": "Setup finished. Syncing started.",
-    "empty": "Nothing yet. Activity shows up after the first sync."
+    "empty": "Nothing yet. Activity shows up after the first sync.",
+    "update_started": "Started updating to {version}"
   }
 }

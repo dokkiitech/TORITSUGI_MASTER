@@ -85,6 +85,82 @@ function LanguageSelect({ announce = false }: { announce?: boolean }) {
 
 const REPOSITORY = 'https://github.com/dokkiitech/TORITSUGI_MASTER'
 
+function UpdateNotice() {
+  const { t } = useI18n()
+  const state = useAppState()
+  const version = state.version
+  const [updating, setUpdating] = useState(false)
+  const canUpdate = Boolean(version?.update_available && version.can_update)
+
+  useEffect(() => {
+    if (!canUpdate) return
+    let live = true
+    api.updateStatus().then((status) => live && status.running && setUpdating(true)).catch(() => undefined)
+    return () => { live = false }
+  }, [canUpdate])
+
+  useEffect(() => {
+    if (!updating) return
+    let live = true
+    const until = Date.now() + 45 * 60_000
+    const watch = async () => {
+      while (live && Date.now() < until) {
+        await new Promise((resolve) => setTimeout(resolve, 5000))
+        const status = await api.updateStatus().catch(() => null)
+        if (!live || !status || status.running) continue
+        if (status.status === 'UPDATE_COMPLETE') {
+          toast.success(format(t.overview.updated, { version: version?.latest ?? '' }))
+          setTimeout(() => location.reload(), 1500)
+        } else {
+          toast.error(format(t.overview.updateFailed, { reason: status.reason ?? status.status }))
+          setUpdating(false)
+        }
+        return
+      }
+    }
+    void watch()
+    return () => { live = false }
+  }, [updating, t, version?.latest])
+
+  if (!version?.update_available || !version.latest) return null
+  const start = async () => {
+    try {
+      await api.startUpdate()
+      setUpdating(true)
+    } catch (error) {
+      toast.error(describe(t, error))
+    }
+  }
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-[#2f5bd3]/10 px-4 py-3 text-sm text-[#1e3a8a] dark:text-blue-200">
+      <p className="min-w-0 flex-1 basis-60">
+        {updating
+          ? format(t.overview.updating, { latest: version.latest })
+          : format(t.overview.updateAvailable, { latest: version.latest, current: version.current })}
+      </p>
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold">
+        <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}/releases/tag/v${version.latest}`} target="_blank" rel="noopener noreferrer">{t.overview.whatsNew}</a>
+        {!canUpdate && (
+          <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}#update-and-uninstall`} target="_blank" rel="noopener noreferrer">{t.overview.howToUpdate}</a>
+        )}
+        {canUpdate && !updating && (
+          <GlassDialog alert>
+            <GlassDialogTrigger size="sm" material="tinted" className={BLUE}>{t.overview.updateNow}</GlassDialogTrigger>
+            <GlassDialogContent>
+              <GlassDialogTitle>{format(t.overview.updateTitle, { latest: version.latest })}</GlassDialogTitle>
+              <GlassDialogDescription>{format(t.overview.updateBody, { current: version.current })}</GlassDialogDescription>
+              <GlassDialogFooter>
+                <GlassDialogClose>{t.common.cancel}</GlassDialogClose>
+                <GlassDialogClose variant="solid" onClick={() => void start()}>{t.overview.confirmUpdate}</GlassDialogClose>
+              </GlassDialogFooter>
+            </GlassDialogContent>
+          </GlassDialog>
+        )}
+      </span>
+    </div>
+  )
+}
+
 export function Overview() {
   const { t } = useI18n()
   const state = useAppState()
@@ -140,15 +216,7 @@ export function Overview() {
           {format(t.overview.syncError, { error: state.sync.last_error })}
         </p>
       )}
-      {state.version?.update_available && state.version.latest && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-[#2f5bd3]/10 px-4 py-3 text-sm text-[#1e3a8a] dark:text-blue-200">
-          <p className="min-w-0">{format(t.overview.updateAvailable, { latest: state.version.latest, current: state.version.current })}</p>
-          <span className="flex gap-4 font-semibold">
-            <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}/releases/tag/v${state.version.latest}`} target="_blank" rel="noopener noreferrer">{t.overview.whatsNew}</a>
-            <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}#update-and-uninstall`} target="_blank" rel="noopener noreferrer">{t.overview.howToUpdate}</a>
-          </span>
-        </div>
-      )}
+      <UpdateNotice />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
           <Panel key={s.label}>

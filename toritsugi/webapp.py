@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import agenda, google, notify, release, worker
+from .stack import Stack, StackError
 from .auth import AuthError
 from .state import LANGUAGES, SYNC_INTERVALS, SYNC_WINDOWS, account, log, next_color, now_iso, public_view
 from .store import update
@@ -101,8 +102,9 @@ def field(data, name, kind=str, required=True):
 
 
 class App:
-    def __init__(self, store, auth, static_dir=None, dev=False, invoke_worker=None):
+    def __init__(self, store, auth, static_dir=None, dev=False, invoke_worker=None, stack=None):
         self.store, self.auth, self.dev = store, auth, dev
+        self.stack = stack
         self.static_dir = Path(static_dir) if static_dir else None
         self.invoke_worker = invoke_worker
         self.routes = [
@@ -134,6 +136,8 @@ class App:
             ("POST", r"/api/webhooks/(?P<id>[^/]+)/test", self.test_webhook),
             ("GET", r"/api/agenda/preview", self.preview),
             ("POST", r"/api/setup/complete", self.complete_setup),
+            ("GET", r"/api/update", self.update_status),
+            ("POST", r"/api/update", self.start_update),
         ]
 
     def handle(self, request):
@@ -275,7 +279,7 @@ class App:
         return Response.json({"ok": True}, cookies=jar)
 
     def view(self, request, state, jar=()):
-        return Response.json({**public_view(state), "version": release.view(state), "owner": self.auth.owner,
+        return Response.json({**public_view(state), "version": {**release.view(state), "can_update": self.stack is not None}, "owner": self.auth.owner,
                               "redirect_uri": request.base_url + "/oauth/callback"}, cookies=list(jar))
 
     def state(self, request):
@@ -523,6 +527,30 @@ class App:
         self.kick()
         return response
 
+    def update_status(self, request):
+        _, _, jar = self.authed(request)
+        if self.stack is None:
+            raise HttpError(404, "update_unavailable")
+        try:
+            return Response.json(self.stack.status(), cookies=jar)
+        except StackError as exc:
+            raise HttpError(502, exc.code, exc.message) from None
+
+    def start_update(self, request):
+        _, _, jar = self.authed(request)
+        if self.stack is None:
+            raise HttpError(404, "update_unavailable")
+        state, _ = self.store.get()
+        version = release.view(state)
+        if not version["update_available"]:
+            raise HttpError(409, "up_to_date")
+        try:
+            status = self.stack.update(version["latest"])
+        except StackError as exc:
+            raise HttpError(409, exc.code, exc.message) from None
+        update(self.store, lambda fresh: log(fresh, "update_started", version=version["latest"]))
+        return Response.json({**status, "version": version["latest"]}, cookies=jar)
+
     def sync_now(self, request):
         self.authed(request)
         state, _ = self.store.get()
@@ -591,7 +619,9 @@ def lambda_app():
     return App(S3Store(os.environ["STATE_BUCKET"], os.environ.get("STATE_KEY", "state.json")),
                CognitoAuth(client_id, os.environ["OWNER_EMAIL"]),
                static_dir=Path(__file__).resolve().parent.parent / "static",
-               invoke_worker=invoke if os.environ.get("WORKER_FUNCTION") else None)
+               invoke_worker=invoke if os.environ.get("WORKER_FUNCTION") else None,
+               stack=Stack(os.environ["STACK_ID"], os.environ["DEPLOY_ROLE"], os.environ["TEMPLATES_URL"])
+               if os.environ.get("DEPLOY_ROLE") else None)
 
 
 def handler(event, context):

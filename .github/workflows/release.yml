@@ -33,6 +33,7 @@ jobs:
         env:
           VERSION: ${{ env.VERSION }}
           CODE_URL: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/toritsugi-${{ env.VERSION }}.zip
+          TEMPLATES_URL: ${{ vars.TEMPLATE_BUCKET && format('https://{0}.s3.{1}.amazonaws.com', vars.TEMPLATE_BUCKET, vars.TEMPLATE_REGION) || '' }}
       - name: Publish the GitHub release
         run: |
           gh release create "$GITHUB_REF_NAME" --title "Toritsugi Master $VERSION" --generate-notes \
