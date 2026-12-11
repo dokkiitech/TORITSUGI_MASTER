@@ -32,6 +32,10 @@ class TemplateTests(unittest.TestCase):
         inline = text[text.index("ZipFile: |"):text.index("  Code:\n    Type: Custom")]
         self.assertLess(len(inline), 4096)
 
+    def test_version_output_stays_a_string(self):
+        text = render_template.render("20261211.2", "https://e", "b" * 64)
+        self.assertIn('  Version:\n    Value: "20261211.2"\n', text)
+
 
 if __name__ == "__main__":
     unittest.main()
