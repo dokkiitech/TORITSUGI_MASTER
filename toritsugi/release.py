@@ -43,9 +43,10 @@ def check(state, now, fetch=None):
         latest = (fetch or fetch_latest)()
     except (ApiError, OSError, ValueError) as exc:
         LOG.warning("Could not check for a new release: %s", exc)
-        return
+        return False
     if latest:
         state["release"]["latest"] = latest
+    return True
 
 
 def view(state):

@@ -188,6 +188,10 @@ export const mockApi: Api = {
     await wait(300)
     return day(format)
   },
+  async checkRelease() {
+    await wait(600)
+    return snapshot()
+  },
   async updateStatus() {
     await wait(200)
     return update

@@ -121,6 +121,25 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(self.store.state["activity"][0]["kind"], "update_started")
         self.assertEqual(self.call("POST", "/api/update", {})[0].status, 401)
 
+    def test_checks_for_a_release_on_request(self):
+        from toritsugi.google import ApiError
+        with mock.patch.object(webapp.release, "CURRENT", "20261211.2"), \
+                mock.patch.object(webapp.release, "fetch_latest", return_value="20261212") as fetch:
+            self.assertEqual(self.call("POST", "/api/release/check", {}, SIGNED_IN, header=False)[0].status, 403)
+            self.assertEqual(self.call("POST", "/api/release/check", {})[0].status, 401)
+            fetch.assert_not_called()
+            response, state = self.call("POST", "/api/release/check", {}, SIGNED_IN)
+        self.assertEqual(response.status, 200)
+        self.assertEqual(state["version"]["latest"], "20261212")
+        self.assertTrue(state["version"]["update_available"])
+        self.assertIsNotNone(self.store.state["release"]["checked_at"])
+        self.store.state["release"]["checked_at"] = None
+        with mock.patch.object(webapp.release, "fetch_latest", side_effect=ApiError(403, "rate limited")):
+            response, body = self.call("POST", "/api/release/check", {}, SIGNED_IN)
+        self.assertEqual((response.status, body["error"]), (502, "release_check_failed"))
+        self.assertIsNone(self.store.state["release"]["checked_at"])
+        self.assertEqual(self.store.state["release"]["latest"], "20261212")
+
     def test_update_failures_reach_the_page(self):
         from toritsugi.stack import StackError
         stack = mock.Mock()

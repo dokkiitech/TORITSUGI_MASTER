@@ -117,6 +117,10 @@
     "version": "バージョン",
     "versionLead": "このスタックは {current} で動いています。",
     "releaseNotes": "リリースノート",
+    "checkForUpdates": "アップデートを確認",
+    "checking": "確認しています…",
+    "updateFound": "バージョン {latest} が出ています。概要から更新できます。",
+    "upToDate": "最新のバージョンです。",
     "licenses": "オープンソースライセンス",
     "licensesLead": "取次マスターは MIT ライセンスで、ほかのオープンソースソフトウェアを利用しています。",
     "viewLicenses": "ライセンスを見る",
@@ -286,7 +290,8 @@
     "access_denied": "Google の画面で接続がキャンセルされました。",
     "update_unavailable": "このスタックはまだ画面から更新できません。一度 CloudFormation で更新してください。",
     "up_to_date": "すでに最新のバージョンです。",
-    "update_running": "すでに更新中です。"
+    "update_running": "すでに更新中です。",
+    "release_check_failed": "GitHub に問い合わせできませんでした。少し待ってからもう一度試してください。"
   },
   "time": {
     "justNow": "たった今",
