@@ -30,6 +30,7 @@ If the web UI changed, add before and after screenshots, including one at 375 px
 ## Checklist
 
 - [ ] This pull request targets the `development` branch
+- [ ] The branch is `<type>/<short-description>` and the title is `<type>(<scope>): <description>`
 - [ ] I have read [CONTRIBUTING.md](../blob/development/CONTRIBUTING.md) and followed its conventions
 - [ ] I added or updated tests for the behaviour I changed
 - [ ] New or changed UI text is in both `en.json` and `ja.json`

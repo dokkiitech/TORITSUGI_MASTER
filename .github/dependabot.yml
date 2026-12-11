@@ -3,6 +3,8 @@ updates:
   - package-ecosystem: npm
     directory: /web
     target-branch: development
+    commit-message:
+      prefix: "chore(deps)"
     schedule:
       interval: weekly
     groups:
@@ -11,5 +13,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     target-branch: development
+    commit-message:
+      prefix: "ci(deps)"
     schedule:
       interval: monthly

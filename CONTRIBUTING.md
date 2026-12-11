@@ -32,9 +32,32 @@ python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed i
 
 Both branches are protected: changes go through pull requests, CI has to pass, and a code owner has to approve.
 
+## Branch names and pull request titles
+
+Both start with the type of change, as in [Conventional Commits](https://www.conventionalcommits.org/). CI checks them on every pull request.
+
+| Type | For |
+|---|---|
+| `feat` | A new feature |
+| `fix` | A bug fix |
+| `docs` | Documentation only |
+| `style` | Formatting, no change in behaviour |
+| `refactor` | Code changes that neither fix a bug nor add a feature |
+| `perf` | Performance |
+| `test` | Tests only |
+| `build` | The build, packaging or dependencies |
+| `ci` | GitHub Actions |
+| `chore` | Anything else that does not touch the app |
+| `revert` | Reverting an earlier change |
+
+- **Branch**: `<type>/<short-description>`, lower case, digits and hyphens: `fix/oauth-callback`, `feat/slack-threads`
+- **Pull request title**: `<type>(<scope>): <description>`, the scope is optional: `fix(auth): bind the Google callback to the owner's flow`. Add `!` after the type or scope for a change that existing deployments have to act on: `feat(template)!: …`
+
+The release pull request from `development` into `main` and Dependabot's branches are exempt from the branch rule.
+
 ## Making a change
 
-1. Fork the repository and branch from `development`.
+1. Fork the repository and branch from `development`, naming the branch as above.
 2. Keep the change focused. One pull request should do one thing.
 3. Add or update tests for behaviour you change. Backend tests live in `tests/` and use only `unittest`.
 4. Run everything before you push:
@@ -42,7 +65,7 @@ Both branches are protected: changes go through pull requests, CI has to pass, a
    python3 -m unittest discover -s tests
    cd web && npx tsc -b && npx eslint src --ignore-pattern 'src/components/liquid-glass/**' && npm run build
    ```
-5. Open a pull request against `development` and fill in the template.
+5. Open a pull request against `development` with a title as above, and fill in the template.
 
 ## Conventions
 
