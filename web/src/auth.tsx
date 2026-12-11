@@ -1,9 +1,9 @@
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Cancel01Icon, FingerPrintIcon, Mail01Icon, SquareLock02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, CheckmarkCircle02Icon, FingerPrintIcon, Globe02Icon, Mail01Icon, SquareLock02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { api, type SignInResult } from '@/api'
+import { api, type ConnectRequest, type SignInResult } from '@/api'
 import { GlassActionButton, GlassButton } from '@/components/liquid-glass'
 import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'
 import { toast } from '@/components/liquid-glass/glass-toast'
@@ -266,6 +266,78 @@ export function AddPasskey({ onDone }: { onDone: () => void }) {
         <GlassButton size="lg" onClick={onDone}>{a.later}</GlassButton>
       </div>
       <p className="mt-5 text-xs leading-relaxed text-neutral-500">{a.note}</p>
+    </AuthCard>
+  )
+}
+
+const CONNECT = 'toritsugi.connect'
+
+export function rememberConnect(params: URLSearchParams) {
+  const request = Object.fromEntries(['client_id', 'redirect_uri', 'code_challenge', 'state', 'scope', 'resource']
+    .filter((k) => params.get(k)).map((k) => [k, params.get(k)]))
+  sessionStorage.setItem(CONNECT, JSON.stringify(request))
+}
+
+export const pendingConnect = () => sessionStorage.getItem(CONNECT) !== null
+
+export function Connect({ onCancel }: { onCancel: () => void }) {
+  const { t } = useI18n()
+  const c = t.connect
+  const request = useMemo<ConnectRequest | null>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(CONNECT) ?? 'null')
+    } catch {
+      return null
+    }
+  }, [])
+  const [client, setClient] = useState<{ client_name: string; redirect_host: string } | null>(null)
+  const [invalid, setInvalid] = useState(!request)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (request) api.connectClient(request).then(setClient).catch(() => setInvalid(true))
+  }, [request])
+  const answer = async (run: (r: ConnectRequest) => Promise<{ redirect: string }>) => {
+    if (!request) return
+    setBusy(true)
+    try {
+      const { redirect } = await run(request)
+      sessionStorage.removeItem(CONNECT)
+      location.assign(redirect)
+    } catch (error) {
+      toast.error(describe(t, error))
+      setBusy(false)
+    }
+  }
+  if (invalid) {
+    return (
+      <AuthCard title={c.invalidTitle} lead={c.invalid}>
+        <GlassButton size="lg" className="w-full" onClick={() => { sessionStorage.removeItem(CONNECT); onCancel() }}>{c.home}</GlassButton>
+      </AuthCard>
+    )
+  }
+  if (!client) return <p className="py-16 text-center text-sm text-neutral-500">{t.common.loading}</p>
+  return (
+    <AuthCard title={format(c.title, { app: client.client_name })} lead={format(c.lead, { app: client.client_name })}>
+      <p className={label}>{c.returnsTo}</p>
+      <div className="mb-2 flex items-center gap-2 rounded-2xl bg-black/5 px-4 py-3 dark:bg-white/10">
+        <HugeiconsIcon icon={Globe02Icon} className="size-4 shrink-0 text-neutral-500" />
+        <code className="min-w-0 font-semibold break-all text-[15px] text-neutral-900 dark:text-white">{client.redirect_host}</code>
+      </div>
+      <p className="mb-6 px-1 text-[13px] text-neutral-500">{format(c.returnsToLead, { app: client.client_name })}</p>
+      <p className={label}>{c.can}</p>
+      <ul className="mb-4 flex flex-col gap-2 px-1 text-sm text-neutral-700 dark:text-neutral-200">
+        {[c.read, c.status].map((line) => (
+          <li key={line} className="flex gap-2">
+            <HugeiconsIcon icon={CheckmarkCircle02Icon} className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            {line}
+          </li>
+        ))}
+      </ul>
+      <p className="mb-6 px-1 text-sm text-neutral-600 dark:text-neutral-300">{c.cannot}</p>
+      <div className="flex flex-col gap-2 sm:flex-row-reverse">
+        <GlassButton size="lg" material="tinted" className={`w-full sm:flex-1 ${BLUE}`} disabled={busy} onClick={() => void answer(api.approveConnect)}>{c.allow}</GlassButton>
+        <GlassButton size="lg" className="w-full sm:flex-1" disabled={busy} onClick={() => void answer(api.denyConnect)}>{c.deny}</GlassButton>
+      </div>
     </AuthCard>
   )
 }

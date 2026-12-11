@@ -48,7 +48,13 @@ export type AppState = {
   version?: { current: string; latest: string | null; update_available: boolean; can_update?: boolean }
   owner: string
   redirect_uri: string
+  mcp_url: string
+  apps: ConnectedApp[]
 }
+
+export type ConnectedApp = { id: string; client_name: string; redirect_host: string; created_at: string; last_used: string | null }
+
+export type ConnectRequest = { client_id: string; redirect_uri: string; code_challenge: string; state?: string; scope?: string; resource?: string }
 
 export type AgendaEntry = {
   start: string | null
@@ -110,6 +116,10 @@ export interface Api {
   updateStatus(): Promise<UpdateStatus>
   checkRelease(): Promise<AppState>
   startUpdate(): Promise<UpdateStatus & { version: string }>
+  connectClient(request: ConnectRequest): Promise<{ client_name: string; redirect_host: string }>
+  approveConnect(request: ConnectRequest): Promise<{ redirect: string }>
+  denyConnect(request: ConnectRequest): Promise<{ redirect: string }>
+  disconnectApp(id: string): Promise<AppState>
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -191,6 +201,10 @@ const httpApi: Api = {
   updateStatus: () => call('GET', '/api/update'),
   checkRelease: () => call('POST', '/api/release/check', {}),
   startUpdate: () => call('POST', '/api/update', {}),
+  connectClient: ({ client_id, redirect_uri }) => call('GET', `/api/connect/client?${new URLSearchParams({ client_id, redirect_uri })}`),
+  approveConnect: (request) => call('POST', '/api/connect/approve', request),
+  denyConnect: (request) => call('POST', '/api/connect/deny', request),
+  disconnectApp: (id) => call('DELETE', `/api/connect/apps/${enc(id)}`),
 }
 
 export const isMock = import.meta.env.VITE_MOCK === '1'

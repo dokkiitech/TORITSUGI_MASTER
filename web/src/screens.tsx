@@ -13,6 +13,7 @@ import {
   HelpCircleIcon,
   Logout03Icon,
   PencilEdit02Icon,
+  PlugSocketIcon,
   RefreshIcon,
   SentIcon,
   SlackIcon,
@@ -697,6 +698,48 @@ function Passkeys() {
   )
 }
 
+function ConnectedApps() {
+  const { t } = useI18n()
+  const { act } = useData()
+  const state = useAppState()
+  const [copied, setCopied] = useState(false)
+  return (
+    <Panel title={t.settings.apps} lead={t.settings.appsLead}>
+      <p className="mb-2 px-1 text-[13px] text-neutral-500">{t.settings.mcpUrl}</p>
+      <div className="mb-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+        <code className="min-w-0 flex-1 rounded-2xl break-all bg-black/5 px-4 py-3 text-[13px] dark:bg-white/10">{state.mcp_url}</code>
+        <GlassButton icon={<HugeiconsIcon icon={copied ? CheckmarkCircle02Icon : Copy01Icon} />} iconPosition="start"
+          onClick={() => {
+            void navigator.clipboard?.writeText(state.mcp_url).catch(() => undefined)
+            setCopied(true)
+          }}>
+          {copied ? t.settings.copied : t.settings.copy}
+        </GlassButton>
+      </div>
+      {state.apps.length === 0 && <p className="text-sm text-neutral-500">{t.settings.appsEmpty}</p>}
+      <ul className="divide-y divide-black/5 dark:divide-white/10">
+        {state.apps.map((app) => (
+          <li key={app.id} className="flex min-h-14 items-center gap-3 py-2">
+            <HugeiconsIcon icon={PlugSocketIcon} className="size-5 shrink-0 text-[#2f5bd3] dark:text-[#7c9cf0]" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm text-neutral-800 dark:text-neutral-200">{app.client_name} <span className="text-neutral-500">· {app.redirect_host}</span></span>
+              <span className="block text-xs text-neutral-500 tabular-nums">
+                {app.last_used
+                  ? format(t.settings.lastUsed, { date: new Date(app.last_used).toLocaleDateString() })
+                  : format(t.settings.connectedOn, { date: new Date(app.created_at).toLocaleDateString() })}
+              </span>
+            </span>
+            <GlassButton size="sm" onClick={async () => {
+              const next = await act(() => api.disconnectApp(app.id))
+              if (next) toast.success(format(t.settings.appDisconnected, { app: app.client_name }), { duration: BRIEF })
+            }}>{t.settings.disconnectApp}</GlassButton>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
 function ChangePassword() {
   const { t } = useI18n()
   const { ok, fields } = usePasswordFields()
@@ -780,6 +823,7 @@ export function Settings({ onRerunSetup, onSignOut }: { onRerunSetup: () => void
             </div>
           )}
         />
+        <ConnectedApps />
         <Passkeys />
         <Panel title={t.settings.signIn} lead={state.owner}>
           <div className="flex flex-wrap gap-2">

@@ -132,7 +132,17 @@
     "passkeyRemoved": "Passkey removed",
     "currentPassword": "Current password",
     "passwordChanged": "Password changed",
-    "save": "Save"
+    "save": "Save",
+    "apps": "Connected apps",
+    "appsLead": "Let Claude and other MCP apps read your calendars. Add this URL as a custom connector, then sign in here when the app asks.",
+    "mcpUrl": "MCP URL",
+    "copy": "Copy",
+    "copied": "Copied",
+    "appsEmpty": "No apps connected yet.",
+    "lastUsed": "Last used {date}",
+    "connectedOn": "Connected {date}",
+    "disconnectApp": "Disconnect",
+    "appDisconnected": "{app} disconnected"
   },
   "tour": {
     "label": "Quick tour",
@@ -158,6 +168,21 @@
     "back": "Back",
     "next": "Next",
     "done": "Start using it"
+  },
+  "connect": {
+    "title": "Connect {app}?",
+    "lead": "{app} wants to read your calendars through Toritsugi Master.",
+    "returnsTo": "Returns to",
+    "returnsToLead": "{app} will be sent back to this address. Check that it is the app you are connecting.",
+    "can": "It will be able to",
+    "read": "See events and free time across every connected Google account",
+    "status": "See whether syncing is working",
+    "cannot": "It cannot change, add or delete anything.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "invalid": "This connection link is not valid any more. Start connecting again from the app.",
+    "invalidTitle": "Link expired",
+    "home": "Open Toritsugi Master"
   },
   "auth": {
     "signIn": {
@@ -311,6 +336,8 @@
     "account_error": "{calendar_id}: sign-in expired",
     "setup_complete": "Setup finished. Syncing started.",
     "empty": "Nothing yet. Activity shows up after the first sync.",
-    "update_started": "Started updating to {version}"
+    "update_started": "Started updating to {version}",
+    "app_connected": "{app} connected",
+    "app_disconnected": "{app} disconnected"
   }
 }
