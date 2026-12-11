@@ -44,7 +44,8 @@
     "updateBody": "CloudFormation でこのスタックを新しいバージョンに更新します。ふつう5〜15分かかります。同期はそのまま動き続け、失敗したときは自動で {current} に戻ります。",
     "confirmUpdate": "更新する",
     "updating": "{latest} に更新しています… このページを閉じても更新は続きます。",
-    "updated": "{version} に更新しました",
+    "updated": "{version} に更新しました。",
+    "dismiss": "閉じる",
     "updateFailed": "更新が完了しなかったため、前のバージョンに戻りました。{reason}"
   },
   "accounts": {
@@ -113,6 +114,9 @@
     "changePassword": "パスワードを変更",
     "signOut": "ログアウト",
     "added": "{date} に登録",
+    "version": "バージョン",
+    "versionLead": "このスタックは {current} で動いています。",
+    "releaseNotes": "リリースノート",
     "licenses": "オープンソースライセンス",
     "licensesLead": "取次マスターは MIT ライセンスで、ほかのオープンソースソフトウェアを利用しています。",
     "viewLicenses": "ライセンスを見る",
