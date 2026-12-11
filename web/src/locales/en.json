@@ -34,6 +34,9 @@
     "synced": "Synced",
     "syncedDetail": "{written} added or updated, {deleted} removed",
     "syncSlow": "The sync is taking a while. The overview updates when it finishes.",
+    "updateAvailable": "Version {latest} is out. This stack runs {current}.",
+    "whatsNew": "What's new",
+    "howToUpdate": "How to update",
     "nextSync": "Next sync",
     "syncQueued": "A sync is already running. Yours runs right after it."
   },

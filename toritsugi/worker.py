@@ -7,7 +7,7 @@ import os
 import time
 from datetime import datetime, timedelta, timezone
 
-from . import agenda, notify
+from . import agenda, notify, release
 from .google import ApiError, Calendar, revoke
 from .state import log, now_iso
 from .store import Conflict, update
@@ -126,6 +126,8 @@ def tick(state, now=None, deadline=None, force_sync=False, post=notify.post):
     requested = state["sync"].get("rerun_at")
     force_sync = force_sync or bool(requested)
     report = {"synced": False, "sent": [], "cleaned": 0}
+    if release.due(state, now):
+        release.check(state, now)
     if state["cleanup"] and state.get("google_client"):
         try:
             report["cleaned"] = clean_up(state, now, deadline)
@@ -170,7 +172,7 @@ def tick(state, now=None, deadline=None, force_sync=False, post=notify.post):
 
 
 def has_work(state, now, force_sync=False):
-    if state["cleanup"] and state.get("google_client"):
+    if (state["cleanup"] and state.get("google_client")) or release.due(state, now):
         return True
     ready = state["setup_complete"] and state.get("google_client") and len(state["accounts"]) >= 2
     if ready and (force_sync or state["sync"].get("rerun_at") or sync_due(state, now)):
@@ -187,11 +189,13 @@ def outcome(state, synced, finished=(), consumed=None):
         "sent": {h["id"]: h.get("last_sent") for h in state["webhooks"]},
         "activity": copy.deepcopy(state["activity"]),
         "mirrors": copy.deepcopy(state["mirrors"]) if synced else None,
+        "release": copy.deepcopy(state["release"]),
     }
 
 
 def apply_outcome(state, done):
     state["sync"].update(done["sync"])
+    state["release"].update(done["release"])
     if done.get("consumed") and state["sync"].get("rerun_at") == done["consumed"]:
         state["sync"]["rerun_at"] = None
     for account in state["accounts"]:
