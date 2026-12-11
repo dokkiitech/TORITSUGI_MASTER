@@ -152,7 +152,7 @@ class ConnectTests(unittest.TestCase):
         response, _ = self.rpc(tokens["access_token"], {"jsonrpc": "2.0", "method": "notifications/initialized"})
         self.assertEqual(response.status, 202)
         _, body = self.rpc(tokens["access_token"], {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-        self.assertEqual([t["name"] for t in body["result"]["tools"]], ["get_sync_status"])
+        self.assertEqual([t["name"] for t in body["result"]["tools"]], ["list_events", "find_free_time", "get_sync_status"])
         _, body = self.rpc(tokens["access_token"], {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
                                                     "params": {"name": "get_sync_status", "arguments": {}}})
         self.assertFalse(body["result"]["isError"])
@@ -211,12 +211,12 @@ class ConnectTests(unittest.TestCase):
 
 class McpTests(unittest.TestCase):
     def test_protocol(self):
-        state = make_state("a@example.com", "b@example.com")
-        self.assertEqual(mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "nope"}, state)["error"]["code"], -32601)
-        self.assertEqual(mcp.handle([], state)["error"]["code"], -32600)
-        reply = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "1999-01-01"}}, state)
+        ctx = mcp.Context(make_state("a@example.com", "b@example.com"))
+        self.assertEqual(mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "nope"}, ctx)["error"]["code"], -32601)
+        self.assertEqual(mcp.handle([], ctx)["error"]["code"], -32600)
+        reply = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "1999-01-01"}}, ctx)
         self.assertEqual(reply["result"]["protocolVersion"], "2025-06-18")
-        reply = mcp.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "missing"}}, state)
+        reply = mcp.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "missing"}}, ctx)
         self.assertEqual(reply["error"]["code"], -32602)
 
 
