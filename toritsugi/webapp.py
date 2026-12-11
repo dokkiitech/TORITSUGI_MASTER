@@ -11,7 +11,8 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import agenda, google, notify, release, worker
+from . import agenda, connect, google, mcp, notify, release, worker
+from .connect import OAuthError
 from .stack import Stack, StackError
 from .auth import AuthError
 from .state import LANGUAGES, SYNC_INTERVALS, SYNC_WINDOWS, account, log, next_color, now_iso, public_view
@@ -29,6 +30,13 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
 SECURITY = {"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
             "Permissions-Policy": "camera=(), microphone=(), geolocation=()", "Strict-Transport-Security": "max-age=31536000"}
 TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+OPEN = ("/oauth/token", "/oauth/register", "/oauth/revoke", "/mcp")
+SHARED = OPEN + ("/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource",
+                 "/.well-known/oauth-protected-resource/mcp")
+CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "WWW-Authenticate, Mcp-Session-Id"}
+PREFLIGHT = {**CORS, "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+             "Access-Control-Allow-Headers": "Authorization, Content-Type, Mcp-Protocol-Version, Mcp-Session-Id",
+             "Access-Control-Max-Age": "86400"}
 
 
 class Request:
@@ -37,6 +45,12 @@ class Request:
         self.query = query or {}
         self.headers = {k.lower(): v for k, v in (headers or {}).items()}
         self.cookies, self.body = cookies or {}, body or b""
+
+    def form(self):
+        if "json" in self.headers.get("content-type", ""):
+            return {k: v for k, v in self.json().items() if isinstance(v, str)}
+        text = self.body.decode("utf-8", "replace")
+        return {k: v[-1] for k, v in urllib.parse.parse_qs(text).items()}
 
     def json(self):
         try:
@@ -75,6 +89,10 @@ class HttpError(Exception):
     def __init__(self, status, code, message=""):
         super().__init__(code)
         self.status, self.code, self.message = status, code, message or code
+
+
+def oauth_error(exc):
+    return Response.json({"error": exc.code, "error_description": exc.description}, exc.status)
 
 
 def cookie(name, value, max_age, path="/", same_site="Strict"):
@@ -139,6 +157,19 @@ class App:
             ("GET", r"/api/update", self.update_status),
             ("POST", r"/api/update", self.start_update),
             ("POST", r"/api/release/check", self.check_release),
+            ("GET", r"/.well-known/oauth-authorization-server", self.server_metadata),
+            ("GET", r"/.well-known/oauth-protected-resource(?:/mcp)?", self.resource_metadata),
+            ("POST", r"/oauth/register", self.oauth_register),
+            ("GET", r"/oauth/authorize", self.oauth_authorize),
+            ("POST", r"/oauth/token", self.oauth_token),
+            ("POST", r"/oauth/revoke", self.oauth_revoke),
+            ("GET", r"/api/connect/client", self.connect_client),
+            ("POST", r"/api/connect/approve", self.connect_approve),
+            ("POST", r"/api/connect/deny", self.connect_deny),
+            ("DELETE", r"/api/connect/apps/(?P<id>[^/]+)", self.disconnect_app),
+            ("POST", r"/mcp", self.mcp),
+            ("GET", r"/mcp", self.mcp_other),
+            ("DELETE", r"/mcp", self.mcp_other),
         ]
 
     def handle(self, request):
@@ -151,15 +182,18 @@ class App:
         except Exception:
             LOG.exception("Unhandled error on %s %s", request.method, request.path)
             response = Response.json({"error": "internal"}, 500)
-        response.headers = {**SECURITY, **response.headers}
+        shared = CORS if request.path in SHARED else {}
+        response.headers = {**SECURITY, **shared, **response.headers}
         return response
 
     def dispatch(self, request):
-        if not (request.path.startswith("/api/") or request.path.startswith("/oauth/")):
+        if request.method == "OPTIONS" and request.path in SHARED:
+            return Response(204, b"", "text/plain", PREFLIGHT)
+        if not (request.path.startswith(("/api/", "/oauth/", "/.well-known/")) or request.path == "/mcp"):
             if request.method not in ("GET", "HEAD"):
                 raise HttpError(405, "method_not_allowed")
             return self.static(request.path)
-        if request.method not in ("GET", "HEAD") and request.headers.get("x-toritsugi") != "1":
+        if request.method not in ("GET", "HEAD") and request.path not in OPEN and request.headers.get("x-toritsugi") != "1":
             raise HttpError(403, "missing_header")
         for method, pattern, view in self.routes:
             match = re.fullmatch(pattern, request.path)
@@ -281,7 +315,8 @@ class App:
 
     def view(self, request, state, jar=()):
         return Response.json({**public_view(state), "version": {**release.view(state), "can_update": self.stack is not None}, "owner": self.auth.owner,
-                              "redirect_uri": request.base_url + "/oauth/callback"}, cookies=list(jar))
+                              "redirect_uri": request.base_url + "/oauth/callback",
+                              "mcp_url": request.base_url + "/mcp"}, cookies=list(jar))
 
     def state(self, request):
         _, _, jar = self.authed(request)
@@ -549,6 +584,125 @@ class App:
             if not release.check(state, datetime.now(timezone.utc), fetch=fetch):
                 raise HttpError(502, "release_check_failed")
         return self.change(request, apply)
+
+    def server_metadata(self, request):
+        return Response.json(connect.server_metadata(request.base_url))
+
+    def resource_metadata(self, request):
+        return Response.json(connect.resource_metadata(request.base_url))
+
+    def connect_key(self):
+        state, _ = self.store.get()
+        if state["connect"].get("key"):
+            return state["connect"]["key"]
+        holder = {}
+        update(self.store, lambda fresh: holder.update(key=connect.ensure_key(fresh)))
+        return holder["key"]
+
+    def oauth_register(self, request):
+        try:
+            return Response.json(connect.register(self.connect_key(), request.json()), 201)
+        except OAuthError as exc:
+            return oauth_error(exc)
+
+    def oauth_authorize(self, request):
+        try:
+            wanted, refused = connect.authorization(self.connect_key(), request.query)
+        except OAuthError as exc:
+            return Response(400, f"This app cannot connect to Toritsugi Master: {exc.description}.",
+                            "text/plain; charset=utf-8", {"Cache-Control": "no-store"})
+        if refused:
+            return Response.redirect(refused)
+        keep = {k: v for k, v in wanted.items() if k != "client_name" and v}
+        return Response.redirect("/#connect?" + urllib.parse.urlencode(keep))
+
+    def oauth_token(self, request):
+        form, holder = request.form(), {}
+
+        def apply(state):
+            try:
+                holder["tokens"] = connect.exchange(state, form, datetime.now(timezone.utc))
+            except OAuthError as exc:
+                holder["error"] = exc
+        update(self.store, apply)
+        if "error" in holder:
+            return oauth_error(holder["error"])
+        return Response.json(holder["tokens"])
+
+    def oauth_revoke(self, request):
+        token = request.form().get("token")
+        if token:
+            update(self.store, lambda state: connect.revoke(state, token))
+        return Response.json({})
+
+    def connect_request(self, data):
+        return {k: data.get(k) if isinstance(data.get(k), str) else None
+                for k in ("client_id", "redirect_uri", "code_challenge", "state", "scope", "resource")}
+
+    def connect_client(self, request):
+        _, _, jar = self.authed(request)
+        state, _ = self.store.get()
+        try:
+            found = connect.describe(state["connect"].get("key"), request.query.get("client_id"),
+                                     request.query.get("redirect_uri"))
+        except OAuthError as exc:
+            raise HttpError(400, "invalid_connect_request", exc.description) from None
+        return Response.json(found, cookies=jar)
+
+    def connect_approve(self, request):
+        _, _, jar = self.authed(request)
+        wanted, holder = self.connect_request(request.json()), {}
+
+        def apply(state):
+            holder["redirect"] = connect.issue_code(state, wanted, datetime.now(timezone.utc))
+        try:
+            update(self.store, apply)
+        except OAuthError as exc:
+            raise HttpError(400, "invalid_connect_request", exc.description) from None
+        return Response.json({"redirect": holder["redirect"]}, cookies=jar)
+
+    def connect_deny(self, request):
+        _, _, jar = self.authed(request)
+        state, _ = self.store.get()
+        try:
+            redirect = connect.denied(state, self.connect_request(request.json()))
+        except OAuthError as exc:
+            raise HttpError(400, "invalid_connect_request", exc.description) from None
+        return Response.json({"redirect": redirect}, cookies=jar)
+
+    def disconnect_app(self, request, id):
+        def apply(state):
+            if not connect.remove(state, id):
+                raise HttpError(404, "not_found")
+        return self.change(request, apply)
+
+    def mcp(self, request):
+        now = datetime.now(timezone.utc)
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        state, _ = self.store.get()
+        grant = connect.bearer(state, token.strip(), now) if scheme.lower() == "bearer" else None
+        if grant is None:
+            metadata = request.base_url + "/.well-known/oauth-protected-resource"
+            return Response(401, json.dumps({"error": "invalid_token"}), headers={
+                "WWW-Authenticate": f'Bearer resource_metadata="{metadata}", error="invalid_token"',
+                "Cache-Control": "no-store"})
+        try:
+            message = json.loads(request.body or b"null")
+        except ValueError:
+            return Response.json(mcp.error(None, -32700, "Parse error"), 400)
+        if connect.needs_touch(grant, now):
+            def touch(fresh):
+                for found in fresh["connect"]["grants"]:
+                    if found["id"] == grant["id"]:
+                        found["last_used"] = now_iso(now)
+            update(self.store, touch)
+        reply = mcp.handle(message, state)
+        if reply is None:
+            return Response(202, b"", "application/json", {"Cache-Control": "no-store"})
+        return Response.json(reply)
+
+    def mcp_other(self, request):
+        return Response(405, b"", "text/plain", {"Allow": "POST"})
 
     def start_update(self, request):
         _, _, jar = self.authed(request)
