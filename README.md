@@ -116,7 +116,7 @@ Lambda's and Cognito's free tiers do not expire after 12 months. A longer sync i
 - The web UI is behind Cognito sign-in. Passwords follow Cognito's default policy, and passkeys are supported.
 - Passkeys are bound to your deployment's URL. If the stack is recreated and the URL changes, add your passkeys again; your password keeps working.
 - Session tokens live in `httpOnly`, `Secure`, `SameSite=Strict` cookies and never reach JavaScript. Every API call is checked with Cognito on the server, and every change must carry a custom header that other sites cannot send.
-- Returning from Google's consent screen is accepted only with a short-lived cookie that is issued to a signed-in session.
+- Connecting a Google account only completes for a flow the signed-in owner started: the OAuth state and PKCE verifier stay on the server for ten minutes, must match the browser that started the flow, and work once.
 - Google refresh tokens, webhook URLs and settings are stored encrypted (SSE-S3) in a private S3 bucket in your account. The web UI never shows them back.
 - "Forgot your password?" sends a 6-digit code only to the owner's address. Invitations are never sent from the sign-in page.
 
