@@ -1,3 +1,4 @@
+import re
 import sys
 import textwrap
 import unittest
@@ -35,6 +36,34 @@ class TemplateTests(unittest.TestCase):
     def test_version_output_stays_a_string(self):
         text = render_template.render("20261211.2", "https://e", "b" * 64)
         self.assertIn('  Version:\n    Value: "20261211.2"\n', text)
+
+    def test_every_resource_waits_for_the_deploy_role(self):
+        resources = resource_blocks(render_template.render("1", "https://e", "b" * 64))
+        needs = {name: {other for other in resources if other != name and re.search(
+            r"(!Ref |!GetAtt |\$\{|DependsOn: \[?[^\n]*)" + other + r"\b", block)} for name, block in resources.items()}
+
+        def reaches(name, seen=()):
+            return "DeployRole" in needs[name] or any(reaches(n, seen + (name,)) for n in needs[name] - set(seen))
+        self.assertEqual([name for name in resources if name != "DeployRole" and not reaches(name)], [])
+        self.assertEqual(needs["DeployRole"], set())
+
+    def test_deploy_role_is_kept_and_the_web_role_is_narrow(self):
+        text = render_template.render("1", "https://e", "b" * 64, "https://templates.example.com/")
+        resources = resource_blocks(text)
+        self.assertIn("DeletionPolicy: Retain", resources["DeployRole"])
+        self.assertIn("UpdateReplacePolicy: Retain", resources["DeployRole"])
+        self.assertNotIn("Action: \"*\"", resources["DeployRole"])
+        self.assertNotIn(":*\n", resources["DeployRole"].replace("log-group", ""))
+        web = resources["WebRole"]
+        self.assertIn('cloudformation:TemplateUrl: "https://templates.example.com/*"', web)
+        self.assertIn("cloudformation:RoleArn: !GetAtt DeployRole.Arn", web)
+        self.assertIn("TEMPLATES_URL: https://templates.example.com\n", resources["WebFunction"])
+
+
+def resource_blocks(text):
+    body = text[text.index("\nResources:\n"):text.index("\nOutputs:\n")]
+    parts = re.split(r"\n  (\w+):\n(?=    )", body)
+    return dict(zip(parts[1::2], parts[2::2]))
 
 
 if __name__ == "__main__":

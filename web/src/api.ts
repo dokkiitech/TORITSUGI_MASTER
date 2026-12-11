@@ -45,7 +45,7 @@ export type AppState = {
   blocks: number
   activity: Activity[]
   setup_complete: boolean
-  version?: { current: string; latest: string | null; update_available: boolean }
+  version?: { current: string; latest: string | null; update_available: boolean; can_update?: boolean }
   owner: string
   redirect_uri: string
 }
@@ -74,6 +74,8 @@ export class ApiError extends Error {
     super(message || code)
   }
 }
+
+export type UpdateStatus = { status: string; reason: string | null; running: boolean; updated_at: string | null }
 
 export type SignInResult = 'ok' | 'new_password'
 
@@ -105,6 +107,8 @@ export interface Api {
   preview(format: Format): Promise<AgendaDay>
   completeSetup(): Promise<AppState>
   syncNow(): Promise<{ queued: boolean }>
+  updateStatus(): Promise<UpdateStatus>
+  startUpdate(): Promise<UpdateStatus & { version: string }>
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -183,6 +187,8 @@ const httpApi: Api = {
   },
   completeSetup: () => call('POST', '/api/setup/complete', {}),
   syncNow: () => call('POST', '/api/sync', {}),
+  updateStatus: () => call('GET', '/api/update'),
+  startUpdate: () => call('POST', '/api/update', {}),
 }
 
 export const isMock = import.meta.env.VITE_MOCK === '1'

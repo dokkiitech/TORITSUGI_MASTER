@@ -38,7 +38,14 @@
     "whatsNew": "変更内容",
     "howToUpdate": "更新のしかた",
     "nextSync": "次回の同期",
-    "syncQueued": "同期中です。終わったらすぐにもう一度同期します。"
+    "syncQueued": "同期中です。終わったらすぐにもう一度同期します。",
+    "updateNow": "今すぐ更新",
+    "updateTitle": "{latest} に更新しますか?",
+    "updateBody": "CloudFormation でこのスタックを新しいバージョンに更新します。ふつう5〜15分かかります。同期はそのまま動き続け、失敗したときは自動で {current} に戻ります。",
+    "confirmUpdate": "更新する",
+    "updating": "{latest} に更新しています… このページを閉じても更新は続きます。",
+    "updated": "{version} に更新しました",
+    "updateFailed": "更新が完了しなかったため、前のバージョンに戻りました。{reason}"
   },
   "accounts": {
     "title": "アカウント",
@@ -272,7 +279,10 @@
     "client_rejected": "Google が OAuth クライアントを受け付けませんでした。設定からセットアップをやり直し、新しいクライアント JSON を貼り付けてください。",
     "google_failed": "Google との接続を完了できませんでした。もう一度お試しください。",
     "no_refresh_token": "Google からリフレッシュトークンが返りませんでした。もう一度接続してください。",
-    "access_denied": "Google の画面で接続がキャンセルされました。"
+    "access_denied": "Google の画面で接続がキャンセルされました。",
+    "update_unavailable": "このスタックはまだ画面から更新できません。一度 CloudFormation で更新してください。",
+    "up_to_date": "すでに最新のバージョンです。",
+    "update_running": "すでに更新中です。"
   },
   "time": {
     "justNow": "たった今",
@@ -291,6 +301,7 @@
     "disconnected": "{calendar_id} の接続を解除",
     "account_error": "{calendar_id}: ログインが切れました",
     "setup_complete": "セットアップが終わり、同期を始めました",
-    "empty": "まだありません。最初の同期のあとに表示されます。"
+    "empty": "まだありません。最初の同期のあとに表示されます。",
+    "update_started": "{version} への更新を始めました"
   }
 }

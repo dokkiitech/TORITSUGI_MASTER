@@ -100,7 +100,36 @@ class WebAppTests(unittest.TestCase):
         self.store.state["release"]["latest"] = "20261212"
         with mock.patch.object(webapp.release, "CURRENT", "20261211.2"):
             _, body = self.call("GET", "/api/state", cookies=SIGNED_IN)
-        self.assertEqual(body["version"], {"current": "20261211.2", "latest": "20261212", "update_available": True})
+        self.assertEqual(body["version"], {"current": "20261211.2", "latest": "20261212", "update_available": True, "can_update": False})
+
+    def test_update_needs_the_deploy_role_and_a_newer_release(self):
+        response, body = self.call("POST", "/api/update", {}, SIGNED_IN)
+        self.assertEqual((response.status, body["error"]), (404, "update_unavailable"))
+        stack = mock.Mock()
+        stack.update.return_value = {"status": "UPDATE_IN_PROGRESS", "running": True}
+        self.app.stack = stack
+        with mock.patch.object(webapp.release, "CURRENT", "20261211.2"):
+            _, state = self.call("GET", "/api/state", cookies=SIGNED_IN)
+            self.assertTrue(state["version"]["can_update"])
+            response, body = self.call("POST", "/api/update", {}, SIGNED_IN)
+            self.assertEqual((response.status, body["error"]), (409, "up_to_date"))
+            self.assertEqual(self.call("POST", "/api/update", {}, SIGNED_IN, header=False)[0].status, 403)
+            self.store.state["release"]["latest"] = "20261212"
+            response, body = self.call("POST", "/api/update", {}, SIGNED_IN)
+        self.assertEqual((response.status, body["version"], body["running"]), (200, "20261212", True))
+        stack.update.assert_called_once_with("20261212")
+        self.assertEqual(self.store.state["activity"][0]["kind"], "update_started")
+        self.assertEqual(self.call("POST", "/api/update", {})[0].status, 401)
+
+    def test_update_failures_reach_the_page(self):
+        from toritsugi.stack import StackError
+        stack = mock.Mock()
+        stack.update.side_effect = StackError("update_failed", "User is not authorized")
+        self.app.stack = stack
+        self.store.state["release"]["latest"] = "20261212"
+        with mock.patch.object(webapp.release, "CURRENT", "20261211.2"):
+            response, body = self.call("POST", "/api/update", {}, SIGNED_IN)
+        self.assertEqual((response.status, body["error"], body["message"]), (409, "update_failed", "User is not authorized"))
 
     def test_first_sign_in_sets_a_new_password(self):
         response, body = self.call("POST", "/api/auth/sign-in", {"email": OWNER, "password": "temporary"})

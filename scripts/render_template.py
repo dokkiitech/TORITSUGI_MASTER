@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIMIT = 51200
+TEMPLATES_URL = "https://toritsugi-master-templates.s3.ap-northeast-1.amazonaws.com"
 
 
 def indent_block(text, marker, html):
@@ -20,11 +21,12 @@ def indent_block(text, marker, html):
     raise ValueError(f"{marker} not found in the template")
 
 
-def render(version, code_url, code_sha):
+def render(version, code_url, code_sha, templates_url=TEMPLATES_URL):
     text = (ROOT / "cloudformation" / "template.yaml").read_text(encoding="utf-8")
     text = indent_block(text, "__INVITE_HTML__", (ROOT / "emails" / "invite.html").read_text(encoding="utf-8"))
     text = indent_block(text, "__RESET_HTML__", (ROOT / "emails" / "reset-code.html").read_text(encoding="utf-8"))
     text = text.replace("__VERSION__", version).replace("__CODE_URL__", code_url).replace("__CODE_SHA256__", code_sha)
+    text = text.replace("__TEMPLATES_URL__", templates_url.rstrip("/"))
     left = re.findall(r"__[A-Z0-9_]+__", text)
     if left:
         raise ValueError(f"unfilled markers: {left}")
@@ -38,10 +40,11 @@ def main():
     parser.add_argument("--version", required=True)
     parser.add_argument("--code-url", required=True)
     parser.add_argument("--code-sha256", required=True)
+    parser.add_argument("--templates-url", default=TEMPLATES_URL)
     parser.add_argument("--out", type=Path, default=ROOT / "build" / "template.yaml")
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(render(args.version, args.code_url, args.code_sha256), encoding="utf-8")
+    args.out.write_text(render(args.version, args.code_url, args.code_sha256, args.templates_url), encoding="utf-8")
     print(args.out, file=sys.stderr)
 
 

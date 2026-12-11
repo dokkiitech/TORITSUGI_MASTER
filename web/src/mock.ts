@@ -1,4 +1,4 @@
-import { ApiError, type Account, type ClientCheck, type AgendaDay, type Api, type AppState, type Passkey } from '@/api'
+import { ApiError, type UpdateStatus, type Account, type ClientCheck, type AgendaDay, type Api, type AppState, type Passkey } from '@/api'
 
 const wait = (ms = 450) => new Promise((resolve) => setTimeout(resolve, ms))
 const iso = (minutesAgo = 0) => new Date(Date.now() - minutesAgo * 60_000).toISOString()
@@ -27,11 +27,12 @@ const state: AppState = {
     { at: iso(150), kind: 'connected', calendar_id: 'aiko@club.example.org' },
   ],
   setup_complete: false,
-  version: { current: '20261211.2', latest: '20261212', update_available: true },
+  version: { current: '20261211.2', latest: '20261212', update_available: true, can_update: true },
   owner: 'aiko@example.com',
   redirect_uri: 'https://d1a2b3c4example.cloudfront.net/oauth/callback',
 }
 
+let update: UpdateStatus = { status: 'UPDATE_COMPLETE', reason: null, running: false, updated_at: iso(600) }
 let signedIn = false
 let invited = true
 const passkeys: Passkey[] = []
@@ -175,6 +176,20 @@ export const mockApi: Api = {
   async preview(format) {
     await wait(300)
     return day(format)
+  },
+  async updateStatus() {
+    await wait(200)
+    return update
+  },
+  async startUpdate() {
+    await wait(400)
+    const version = state.version?.latest ?? ''
+    update = { status: 'UPDATE_IN_PROGRESS', reason: null, running: true, updated_at: iso() }
+    setTimeout(() => {
+      update = { status: 'UPDATE_COMPLETE', reason: null, running: false, updated_at: iso() }
+      state.version = { current: version, latest: version, update_available: false, can_update: true }
+    }, 12_000)
+    return { ...update, version }
   },
   async syncNow() {
     await wait(300)

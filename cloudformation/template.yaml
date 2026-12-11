@@ -36,8 +36,107 @@ Conditions:
   OwnPackage: !Not [!Equals [!Ref CodeUrl, ""]]
 
 Resources:
+  DeployRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: Toritsugi Master - used by CloudFormation when the web UI updates this stack
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudformation.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { aws:SourceAccount: !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: stack
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: [s3:CreateBucket, s3:DeleteBucket, s3:DeleteBucketPolicy,
+                         s3:DeleteBucketWebsite, s3:GetAccelerateConfiguration, s3:GetAnalyticsConfiguration,
+                         s3:GetBucketAbac, s3:GetBucketAcl, s3:GetBucketCORS, s3:GetBucketDefaultStorageClass,
+                         s3:GetBucketLogging, s3:GetBucketNotification, s3:GetBucketObjectLockConfiguration, s3:GetBucketOwnershipControls,
+                         s3:GetBucketPolicy, s3:GetBucketPublicAccessBlock, s3:GetBucketTagging, s3:GetBucketVersioning,
+                         s3:GetBucketWebsite, s3:GetEncryptionConfiguration, s3:GetIntelligentTieringConfiguration, s3:GetInventoryConfiguration,
+                         s3:GetLifecycleConfiguration, s3:GetMetricsConfiguration, s3:GetReplicationConfiguration, s3:ListBucket,
+                         s3:ListTagsForResource, s3:PutAccelerateConfiguration, s3:PutAnalyticsConfiguration, s3:PutBucketAbac,
+                         s3:PutBucketAcl, s3:PutBucketCORS, s3:PutBucketDefaultStorageClass, s3:PutBucketLogging,
+                         s3:PutBucketNotification, s3:PutBucketObjectLockConfiguration, s3:PutBucketOwnershipControls, s3:PutBucketPolicy,
+                         s3:PutBucketPublicAccessBlock, s3:PutBucketTagging, s3:PutBucketVersioning,
+                         s3:PutBucketWebsite, s3:PutEncryptionConfiguration, s3:PutIntelligentTieringConfiguration, s3:PutInventoryConfiguration,
+                         s3:PutLifecycleConfiguration, s3:PutMetricsConfiguration, s3:PutReplicationConfiguration,
+                         s3:TagResource, s3:UntagResource]
+                Resource: arn:aws:s3:::*-statebucket-*
+                Condition: { StringEquals: { s3:ResourceAccount: !Ref AWS::AccountId } }
+              - Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion]
+                Resource: arn:aws:s3:::*-statebucket-*/code/*
+                Condition: { StringEquals: { s3:ResourceAccount: !Ref AWS::AccountId } }
+              - Effect: Allow
+                Action: [iam:CreateRole, iam:DeleteRole, iam:DeleteRolePermissionsBoundary,
+                         iam:DeleteRolePolicy, iam:GetRole, iam:GetRolePolicy,
+                         iam:ListAttachedRolePolicies, iam:ListRolePolicies, iam:PutRolePermissionsBoundary, iam:PutRolePolicy,
+                         iam:TagRole, iam:UntagRole, iam:UpdateAssumeRolePolicy, iam:UpdateRole,
+                         iam:UpdateRoleDescription]
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/${AWS::StackName}-*
+              - Effect: Allow
+                Action: [iam:AttachRolePolicy, iam:DetachRolePolicy]
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/${AWS::StackName}-*
+                Condition: { ArnEquals: { iam:PolicyARN: arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole } }
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/${AWS::StackName}-*
+                Condition: { StringEquals: { iam:PassedToService: lambda.amazonaws.com } }
+              - Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/aws-service-role/*
+                Condition: { StringLike: { iam:AWSServiceName: "*cognito-idp.amazonaws.com" } }
+              - Effect: Allow
+                Action: [lambda:AddPermission, lambda:CreateFunction, lambda:CreateFunctionUrlConfig, lambda:DeleteFunction,
+                         lambda:DeleteFunctionCodeSigningConfig, lambda:DeleteFunctionConcurrency, lambda:DeleteFunctionUrlConfig, lambda:GetFunction,
+                         lambda:GetFunctionCodeSigningConfig, lambda:GetFunctionRecursionConfig, lambda:GetFunctionScalingConfig, lambda:GetFunctionUrlConfig,
+                         lambda:GetPolicy, lambda:GetRuntimeManagementConfig, lambda:InvokeFunction, lambda:ListFunctionUrlConfigs,
+                         lambda:PublishVersion, lambda:PutFunctionCodeSigningConfig, lambda:PutFunctionConcurrency, lambda:PutFunctionRecursionConfig,
+                         lambda:PutFunctionScalingConfig, lambda:PutRuntimeManagementConfig, lambda:RemovePermission, lambda:TagResource,
+                         lambda:UntagResource, lambda:UpdateFunctionCode, lambda:UpdateFunctionConfiguration, lambda:UpdateFunctionUrlConfig]
+                Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-*
+              - Effect: Allow
+                Action: [logs:CreateLogGroup, logs:DeleteDataProtectionPolicy, logs:DeleteIndexPolicy, logs:DeleteLogGroup,
+                         logs:DeleteRetentionPolicy, logs:GetDataProtectionPolicy, logs:ListTagsForResource, logs:PutDataProtectionPolicy,
+                         logs:PutIndexPolicy, logs:PutLogGroupDeletionProtection, logs:PutRetentionPolicy, logs:TagResource,
+                         logs:UntagResource]
+                Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-*
+              - Effect: Allow
+                Action: [events:DeleteRule, events:DescribeRule, events:ListTagsForResource, events:ListTargetsByRule,
+                         events:PutRule, events:PutTargets, events:RemoveTargets, events:TagResource,
+                         events:UntagResource]
+                Resource: !Sub arn:aws:events:${AWS::Region}:${AWS::AccountId}:rule/${AWS::StackName}-*
+              - Effect: Allow
+                Action: [cloudfront:CreateDistribution, cloudfront:DeleteDistribution, cloudfront:GetDistribution,
+                         cloudfront:GetDistributionConfig, cloudfront:ListTagsForResource, cloudfront:TagResource, cloudfront:UntagResource,
+                         cloudfront:UpdateDistribution, cloudfront:UpdateDistributionWithStagingConfig]
+                Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/*
+              - Effect: Allow
+                Action: [cognito-idp:AddCustomAttributes, cognito-idp:AdminCreateUser, cognito-idp:AdminDeleteUser, cognito-idp:AdminGetUser,
+                         cognito-idp:CreateUserPoolClient, cognito-idp:DeleteUserPool, cognito-idp:DeleteUserPoolClient, cognito-idp:DescribeUserPool,
+                         cognito-idp:DescribeUserPoolClient, cognito-idp:GetUserPoolMfaConfig, cognito-idp:ListTagsForResource, cognito-idp:ListUserPoolClientSecrets,
+                         cognito-idp:ListUserPoolClients, cognito-idp:ListUsers, cognito-idp:SetUserPoolMfaConfig, cognito-idp:TagResource,
+                         cognito-idp:UntagResource, cognito-idp:UpdateUserPool, cognito-idp:UpdateUserPoolClient]
+                Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
+              - Effect: Allow
+                Action: [ssm:AddTagsToResource, ssm:DeleteParameter, ssm:GetParameters, ssm:ListTagsForResource,
+                         ssm:PutParameter, ssm:RemoveTagsFromResource]
+                Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/toritsugi/${AWS::StackName}/*
+              - Effect: Allow
+                Action: [cloudfront:ListDistributions, cognito-idp:CreateUserPool, cognito-idp:ListUserPools, events:ListRules,
+                         iam:ListRoles, lambda:ListFunctions, logs:DescribeIndexPolicies, logs:DescribeLogGroups,
+                         logs:DescribeResourcePolicies, s3:ListAllMyBuckets, ssm:DescribeParameters]
+                Resource: "*"
+
   StateBucket:
     Type: AWS::S3::Bucket
+    DependsOn: DeployRole
     Properties:
       BucketEncryption:
         ServerSideEncryptionConfiguration:
@@ -168,6 +267,7 @@ Resources:
 
   WorkerLogs:
     Type: AWS::Logs::LogGroup
+    DependsOn: DeployRole
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-worker
       RetentionInDays: 14
@@ -233,9 +333,26 @@ Resources:
               - Effect: Allow
                 Action: ssm:GetParameter
                 Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/toritsugi/${AWS::StackName}/config
+              - Effect: Allow
+                Action: cloudformation:UpdateStack
+                Resource: !Ref AWS::StackId
+                Condition:
+                  StringLike: { cloudformation:TemplateUrl: "__TEMPLATES_URL__/*" }
+                  StringEquals: { cloudformation:RoleArn: !GetAtt DeployRole.Arn }
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref AWS::StackId
+              - Effect: Allow
+                Action: cloudformation:GetTemplateSummary
+                Resource: "*"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt DeployRole.Arn
+                Condition: { StringEquals: { iam:PassedToService: cloudformation.amazonaws.com } }
 
   WebLogs:
     Type: AWS::Logs::LogGroup
+    DependsOn: DeployRole
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-web
       RetentionInDays: 14
@@ -262,6 +379,9 @@ Resources:
           WORKER_FUNCTION: !Ref WorkerFunction
           CONFIG_PARAMETER: !Sub /toritsugi/${AWS::StackName}/config
           ORIGIN_SECRET: !Select [2, !Split ["/", !Ref AWS::StackId]]
+          STACK_ID: !Ref AWS::StackId
+          DEPLOY_ROLE: !GetAtt DeployRole.Arn
+          TEMPLATES_URL: __TEMPLATES_URL__
 
   WebUrl:
     Type: AWS::Lambda::Url
