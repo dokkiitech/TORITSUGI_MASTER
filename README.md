@@ -159,7 +159,7 @@ scripts/build.sh                      # build/toritsugi-<version>.zip and its SH
 
 ### Releasing
 
-Releases are named after their date. Merge `development` into `main` through a pull request, then push a tag `vYYYYMMDD` on `main` (for example `v20261211`; a second release on the same day is `v20261211.2`). The Release workflow runs the tests, builds the Lambda package with that version, writes its download URL and SHA-256 into `build/template.yaml`, and attaches the package and the template to a GitHub release. When the repository variables `TEMPLATE_BUCKET`, `TEMPLATE_REGION` and `TEMPLATE_ROLE_ARN` are set, it also copies the template to that S3 bucket for the Launch Stack buttons.
+Releases are named after their date. Merging `development` into `main` through a pull request tags `main` with the date in Japan time, `vYYYYMMDD` (`vYYYYMMDD.2` for a second release on the same day), and starts the Release workflow on that tag. It runs the tests, builds the Lambda package with that version, writes its download URL and SHA-256 into `build/template.yaml`, and attaches the package and the template to a GitHub release. When the repository variables `TEMPLATE_BUCKET`, `TEMPLATE_REGION` and `TEMPLATE_ROLE_ARN` are set, it also copies the template to that S3 bucket for the Launch Stack buttons. Pushing a date tag by hand starts the same workflow.
 
 To try a build in your own account before a release, run `VERSION=$(date +%Y%m%d) scripts/build.sh`, upload `build/toritsugi-<version>.zip` somewhere the stack can download it, then create a stack from `build/template.yaml` with `CodeUrl` pointing at it.
 

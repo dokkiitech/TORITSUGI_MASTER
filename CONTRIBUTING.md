@@ -27,10 +27,10 @@ python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed i
 
 ## Branches
 
-- `development` is where work happens. Branch from it and open pull requests against it.
-- `main` holds released code. It only changes through a pull request from `development` when a release is cut, and every release tag points at it.
+- `development` is where work happens. Branch from it and open pull requests against it. A maintainer reviews and approves every pull request before it is merged.
+- `main` holds released code. It only changes through a pull request from `development`, and every merge into `main` is released automatically.
 
-Both branches are protected: changes go through pull requests, and CI has to pass.
+Both branches are protected: changes go through pull requests, CI has to pass, and a code owner has to approve.
 
 ## Making a change
 
@@ -61,7 +61,7 @@ To add a language, copy `web/src/locales/en.json` to `<code>.json`, translate th
 
 ## Releases
 
-Maintainers release by merging `development` into `main` through a pull request, then pushing a date tag on `main`: `vYYYYMMDD` (or `vYYYYMMDD.2` for a second release on the same day). The Release workflow builds the package, publishes the GitHub release and updates the template behind the Launch Stack buttons.
+Maintainers release by merging `development` into `main` through a pull request. The merge tags `main` with the date in Japan time, `vYYYYMMDD` (`vYYYYMMDD.2` for a second release on the same day), and the Release workflow builds the package, publishes the GitHub release and updates the template behind the Launch Stack buttons.
 
 ## License
 
