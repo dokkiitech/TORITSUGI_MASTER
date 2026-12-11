@@ -138,6 +138,7 @@ class App:
             ("POST", r"/api/setup/complete", self.complete_setup),
             ("GET", r"/api/update", self.update_status),
             ("POST", r"/api/update", self.start_update),
+            ("POST", r"/api/release/check", self.check_release),
         ]
 
     def handle(self, request):
@@ -535,6 +536,19 @@ class App:
             return Response.json(self.stack.status(), cookies=jar)
         except StackError as exc:
             raise HttpError(502, exc.code, exc.message) from None
+
+    def check_release(self, request):
+        answers = []
+
+        def fetch():
+            if not answers:
+                answers.append(release.fetch_latest())
+            return answers[0]
+
+        def apply(state):
+            if not release.check(state, datetime.now(timezone.utc), fetch=fetch):
+                raise HttpError(502, "release_check_failed")
+        return self.change(request, apply)
 
     def start_update(self, request):
         _, _, jar = self.authed(request)

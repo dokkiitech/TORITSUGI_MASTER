@@ -198,6 +198,28 @@ function UpdateNotice() {
   )
 }
 
+function CheckForUpdates() {
+  const { t } = useI18n()
+  const { act } = useData()
+  const [busy, setBusy] = useState(false)
+  const check = async () => {
+    setBusy(true)
+    const next = await act(() => api.checkRelease())
+    setBusy(false)
+    if (!next?.version) return
+    if (next.version.update_available && next.version.latest) {
+      toast.success(format(t.settings.updateFound, { latest: next.version.latest }))
+    } else {
+      toast.success(t.settings.upToDate)
+    }
+  }
+  return (
+    <GlassButton disabled={busy} onClick={() => void check()}>
+      {busy ? t.settings.checking : t.settings.checkForUpdates}
+    </GlassButton>
+  )
+}
+
 export function Overview() {
   const { t } = useI18n()
   const state = useAppState()
@@ -768,9 +790,12 @@ export function Settings({ onRerunSetup, onSignOut }: { onRerunSetup: () => void
         {state.version && (
           <Panel title={t.settings.version} lead={format(t.settings.versionLead, { current: state.version.current })}
             action={state.version.current !== 'dev' && (
-              <GlassButton asChild>
-                <a href={`${REPOSITORY}/releases/tag/v${state.version.current}`} target="_blank" rel="noopener noreferrer">{t.settings.releaseNotes}</a>
-              </GlassButton>
+              <div className="flex flex-wrap gap-2">
+                <CheckForUpdates />
+                <GlassButton asChild>
+                  <a href={`${REPOSITORY}/releases/tag/v${state.version.current}`} target="_blank" rel="noopener noreferrer">{t.settings.releaseNotes}</a>
+                </GlassButton>
+              </div>
             )}
           />
         )}
