@@ -404,4 +404,4 @@ Outputs:
     Description: Where your settings and Google tokens are kept (encrypted).
     Value: !Ref StateBucket
   Version:
-    Value: __VERSION__
+    Value: "__VERSION__"
