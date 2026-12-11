@@ -27,7 +27,8 @@ ZIP="$OUT/toritsugi-$VERSION.zip"
 SUM=$(shasum -a 256 "$ZIP" | cut -d' ' -f1)
 echo "$SUM  toritsugi-$VERSION.zip" > "$ZIP.sha256"
 CODE_URL=${CODE_URL:-"https://github.com/dokkiitech/TORITSUGI_MASTER/releases/download/v$VERSION/toritsugi-$VERSION.zip"}
-python3 "$ROOT/scripts/render_template.py" --version "$VERSION" --code-url "$CODE_URL" --code-sha256 "$SUM" --out "$OUT/template.yaml"
+TEMPLATES_URL=${TEMPLATES_URL:-"https://toritsugi-master-templates.s3.ap-northeast-1.amazonaws.com"}
+python3 "$ROOT/scripts/render_template.py" --version "$VERSION" --code-url "$CODE_URL" --code-sha256 "$SUM" --templates-url "$TEMPLATES_URL" --out "$OUT/template.yaml"
 echo "$ZIP"
 echo "sha256: $SUM"
 echo "$OUT/template.yaml (code: $CODE_URL)"
