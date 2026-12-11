@@ -93,7 +93,7 @@ The temporary password works for 7 days. To send a new one, update the stack in 
 
 ### Update and uninstall
 
-- **Update**: update the stack with the template of the new release.
+- **Update**: in the CloudFormation console, select the stack, choose **Update stack → Make a direct update → Replace existing template**, and enter `https://toritsugi-master-templates.s3.ap-northeast-1.amazonaws.com/latest/template.yaml`. Keep the parameters as they are; `CodeUrl` and `CodeSha256` stay empty so the stack uses the new release's package.
 - **Uninstall**: delete the stack. Busy blocks already on your calendars stay until you remove them.
 
 ## Cost
@@ -161,7 +161,7 @@ scripts/build.sh                      # build/toritsugi-<version>.zip and its SH
 
 Releases are named after their date. Merging `development` into `main` through a pull request tags `main` with the date in Japan time, `vYYYYMMDD` (`vYYYYMMDD.2` for a second release on the same day), and starts the Release workflow on that tag. It runs the tests, builds the Lambda package with that version, writes its download URL and SHA-256 into `build/template.yaml`, and attaches the package and the template to a GitHub release. When the repository variables `TEMPLATE_BUCKET`, `TEMPLATE_REGION` and `TEMPLATE_ROLE_ARN` are set, it also copies the template to that S3 bucket for the Launch Stack buttons. Pushing a date tag by hand starts the same workflow.
 
-To try a build in your own account before a release, run `VERSION=$(date +%Y%m%d) scripts/build.sh`, upload `build/toritsugi-<version>.zip` somewhere the stack can download it, then create a stack from `build/template.yaml` with `CodeUrl` pointing at it.
+To try a build in your own account before a release, run `VERSION=$(date +%Y%m%d) scripts/build.sh`, upload `build/toritsugi-<version>.zip` somewhere the stack can download it, then create a stack from `build/template.yaml` with `CodeUrl` pointing at it and `CodeSha256` set to its checksum. Clear both again before updating to a release.
 
 ### Translations
 

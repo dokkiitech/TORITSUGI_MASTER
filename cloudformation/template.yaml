@@ -24,13 +24,16 @@ Parameters:
     Description: Change this to any other number and update the stack to send a new invitation (only before your first sign-in).
   CodeUrl:
     Type: String
-    Default: __CODE_URL__
-    Description: Where the Lambda package is downloaded from. Keep the default.
+    Default: ""
+    Description: Leave empty to use this release's package. Only set it to test your own build.
   CodeSha256:
     Type: String
-    Default: __CODE_SHA256__
-    AllowedPattern: ^[0-9a-f]{64}$
-    Description: SHA-256 of the package. Keep the default.
+    Default: ""
+    AllowedPattern: ^([0-9a-f]{64})?$
+    Description: SHA-256 of the package in CodeUrl. Leave empty with CodeUrl.
+
+Conditions:
+  OwnPackage: !Not [!Equals [!Ref CodeUrl, ""]]
 
 Resources:
   StateBucket:
@@ -140,8 +143,8 @@ Resources:
       ServiceTimeout: 600
       Kind: code
       Bucket: !Ref StateBucket
-      Url: !Ref CodeUrl
-      Sha256: !Ref CodeSha256
+      Url: !If [OwnPackage, !Ref CodeUrl, __CODE_URL__]
+      Sha256: !If [OwnPackage, !Ref CodeSha256, __CODE_SHA256__]
 
   WorkerRole:
     Type: AWS::IAM::Role
