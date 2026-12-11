@@ -3,6 +3,7 @@ from __future__ import annotations
 from . import release
 
 RUNNING = "_IN_PROGRESS"
+RELEASE_PACKAGE = ("CodeUrl", "CodeSha256")
 
 
 class StackError(Exception):
@@ -42,8 +43,9 @@ class Stack:
         if current["StackStatus"].endswith(RUNNING):
             raise StackError("update_running")
         wanted = {p["ParameterKey"] for p in self.call("get_template_summary", TemplateURL=url)["Parameters"]}
-        kept = [{"ParameterKey": p["ParameterKey"], "UsePreviousValue": True}
-                for p in current.get("Parameters", []) if p["ParameterKey"] in wanted]
+        kept = [{"ParameterKey": key, "ParameterValue": ""} if key in RELEASE_PACKAGE
+                else {"ParameterKey": key, "UsePreviousValue": True}
+                for key in (p["ParameterKey"] for p in current.get("Parameters", [])) if key in wanted]
         self.call("update_stack", StackName=self.stack_id, TemplateURL=url, Parameters=kept,
                   Capabilities=["CAPABILITY_IAM"], RoleARN=self.role_arn)
         return self.status()

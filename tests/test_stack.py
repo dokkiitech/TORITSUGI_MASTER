@@ -46,8 +46,10 @@ class StackTests(unittest.TestCase):
         self.assertEqual(update["RoleARN"], ROLE)
         self.assertEqual(update["Capabilities"], ["CAPABILITY_IAM"])
         self.assertEqual(update["StackName"], STACK)
-        self.assertEqual(update["Parameters"], [{"ParameterKey": k, "UsePreviousValue": True}
-                                                for k in ("OwnerEmail", "ResendInvitation", "CodeUrl", "CodeSha256")])
+        self.assertEqual(update["Parameters"], [{"ParameterKey": "OwnerEmail", "UsePreviousValue": True},
+                                                {"ParameterKey": "ResendInvitation", "UsePreviousValue": True},
+                                                {"ParameterKey": "CodeUrl", "ParameterValue": ""},
+                                                {"ParameterKey": "CodeSha256", "ParameterValue": ""}])
         self.assertTrue(status["running"])
 
     def test_only_release_versions_make_a_url(self):
