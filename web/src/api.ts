@@ -108,6 +108,7 @@ export interface Api {
   completeSetup(): Promise<AppState>
   syncNow(): Promise<{ queued: boolean }>
   updateStatus(): Promise<UpdateStatus>
+  checkRelease(): Promise<AppState>
   startUpdate(): Promise<UpdateStatus & { version: string }>
 }
 
@@ -188,6 +189,7 @@ const httpApi: Api = {
   completeSetup: () => call('POST', '/api/setup/complete', {}),
   syncNow: () => call('POST', '/api/sync', {}),
   updateStatus: () => call('GET', '/api/update'),
+  checkRelease: () => call('POST', '/api/release/check', {}),
   startUpdate: () => call('POST', '/api/update', {}),
 }
 
