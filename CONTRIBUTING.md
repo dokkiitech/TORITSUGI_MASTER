@@ -17,6 +17,7 @@ You need Python 3.12 or newer and Node.js 22.
 ```sh
 git clone https://github.com/dokkiitech/TORITSUGI_MASTER.git
 cd TORITSUGI_MASTER
+git switch development
 python3 -m unittest discover -s tests          # backend tests
 cd web && npm ci && npm run build && cd ..     # web UI
 python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed in as a dev user
@@ -24,9 +25,16 @@ python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed i
 
 `cd web && VITE_MOCK=1 npm run dev` runs the web UI against an in-browser mock, without the backend. The README's Development section describes the layout of the repository.
 
+## Branches
+
+- `development` is where work happens. Branch from it and open pull requests against it.
+- `main` holds released code. It only changes through a pull request from `development` when a release is cut, and every release tag points at it.
+
+Both branches are protected: changes go through pull requests, and CI has to pass.
+
 ## Making a change
 
-1. Fork the repository and branch from `main`.
+1. Fork the repository and branch from `development`.
 2. Keep the change focused. One pull request should do one thing.
 3. Add or update tests for behaviour you change. Backend tests live in `tests/` and use only `unittest`.
 4. Run everything before you push:
@@ -34,7 +42,7 @@ python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed i
    python3 -m unittest discover -s tests
    cd web && npx tsc -b && npx eslint src --ignore-pattern 'src/components/liquid-glass/**' && npm run build
    ```
-5. Open a pull request and fill in the template.
+5. Open a pull request against `development` and fill in the template.
 
 ## Conventions
 
@@ -53,7 +61,7 @@ To add a language, copy `web/src/locales/en.json` to `<code>.json`, translate th
 
 ## Releases
 
-Maintainers release by pushing a date tag, `vYYYYMMDD` (or `vYYYYMMDD.2` for a second release on the same day). The Release workflow builds the package, publishes the GitHub release and updates the template behind the Launch Stack buttons.
+Maintainers release by merging `development` into `main` through a pull request, then pushing a date tag on `main`: `vYYYYMMDD` (or `vYYYYMMDD.2` for a second release on the same day). The Release workflow builds the package, publishes the GitHub release and updates the template behind the Launch Stack buttons.
 
 ## License
 
