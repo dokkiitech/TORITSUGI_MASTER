@@ -13,6 +13,7 @@ import {
   HelpCircleIcon,
   Logout03Icon,
   PencilEdit02Icon,
+  PlugSocketIcon,
   RefreshIcon,
   SentIcon,
   SlackIcon,
@@ -80,6 +81,17 @@ function LanguageSelect({ announce = false }: { announce?: boolean }) {
       }}
       options={languageOptions}
     />
+  )
+}
+
+function TranslationInvite() {
+  const { t } = useI18n()
+  return (
+    <p className="mt-3 px-1 text-[13px] text-neutral-500">
+      {t.settings.translate}{' '}
+      <a className="text-[#2f5bd3] underline-offset-2 hover:underline dark:text-[#7c9cf0]" href={`${REPOSITORY}/blob/development/CONTRIBUTING.md#translations`}
+        target="_blank" rel="noopener noreferrer">{t.settings.translateLink}</a>
+    </p>
   )
 }
 
@@ -681,19 +693,82 @@ function Passkeys() {
             <HugeiconsIcon icon={FingerPrintIcon} className="size-5 text-[#2f5bd3] dark:text-[#7c9cf0]" />
             <span className="min-w-0 flex-1 truncate text-sm text-neutral-800 dark:text-neutral-200">{k.name}</span>
             {k.created_at && <span className="text-xs text-neutral-500 tabular-nums">{format(t.settings.added, { date: new Date(k.created_at).toLocaleDateString() })}</span>}
-            <GlassButton size="sm" onClick={async () => {
-              try {
-                await api.deletePasskey(k.id)
-                toast.success(t.settings.passkeyRemoved, { duration: BRIEF })
-                void load()
-              } catch (error) {
-                toast.error(describe(t, error))
-              }
-            }}>{t.settings.removePasskey}</GlassButton>
+            <RemovePasskey passkey={k} last={keys.length === 1} onRemoved={() => void load()} />
           </li>
         ))}
       </ul>
     </Panel>
+  )
+}
+
+function ConnectedApps() {
+  const { t } = useI18n()
+  const { act } = useData()
+  const state = useAppState()
+  const [copied, setCopied] = useState(false)
+  return (
+    <Panel title={t.settings.apps} lead={t.settings.appsLead}>
+      <p className="mb-2 px-1 text-[13px] text-neutral-500">{t.settings.mcpUrl}</p>
+      <div className="mb-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+        <code className="min-w-0 flex-1 rounded-2xl break-all bg-black/5 px-4 py-3 text-[13px] dark:bg-white/10">{state.mcp_url}</code>
+        <GlassButton icon={<HugeiconsIcon icon={copied ? CheckmarkCircle02Icon : Copy01Icon} />} iconPosition="start"
+          onClick={() => {
+            void navigator.clipboard?.writeText(state.mcp_url).catch(() => undefined)
+            setCopied(true)
+          }}>
+          {copied ? t.settings.copied : t.settings.copy}
+        </GlassButton>
+      </div>
+      {state.apps.length === 0 && <p className="text-sm text-neutral-500">{t.settings.appsEmpty}</p>}
+      <ul className="divide-y divide-black/5 dark:divide-white/10">
+        {state.apps.map((app) => (
+          <li key={app.id} className="flex min-h-14 items-center gap-3 py-2">
+            <HugeiconsIcon icon={PlugSocketIcon} className="size-5 shrink-0 text-[#2f5bd3] dark:text-[#7c9cf0]" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm text-neutral-800 dark:text-neutral-200">{app.client_name} <span className="text-neutral-500">· {app.redirect_host}</span></span>
+              <span className="block text-xs text-neutral-500 tabular-nums">
+                {app.last_used
+                  ? format(t.settings.lastUsed, { date: new Date(app.last_used).toLocaleDateString() })
+                  : format(t.settings.connectedOn, { date: new Date(app.created_at).toLocaleDateString() })}
+              </span>
+            </span>
+            <GlassButton size="sm" onClick={async () => {
+              const next = await act(() => api.disconnectApp(app.id))
+              if (next) toast.success(format(t.settings.appDisconnected, { app: app.client_name }), { duration: BRIEF })
+            }}>{t.settings.disconnectApp}</GlassButton>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
+function RemovePasskey({ passkey, last, onRemoved }: { passkey: Passkey; last: boolean; onRemoved: () => void }) {
+  const { t } = useI18n()
+  const remove = async () => {
+    try {
+      await api.deletePasskey(passkey.id)
+      toast.success(t.settings.passkeyRemoved, { description: passkey.name, duration: BRIEF })
+      onRemoved()
+    } catch (error) {
+      toast.error(describe(t, error))
+    }
+  }
+  return (
+    <GlassDialog alert>
+      <GlassDialogTrigger size="sm">{t.settings.removePasskey}</GlassDialogTrigger>
+      <GlassDialogContent>
+        <GlassDialogTitle>{format(t.settings.removePasskeyTitle, { name: passkey.name })}</GlassDialogTitle>
+        <GlassDialogDescription>
+          {t.settings.removePasskeyBody}
+          {last && <><br /><br />{t.settings.removeLastPasskey}</>}
+        </GlassDialogDescription>
+        <GlassDialogFooter>
+          <GlassDialogClose>{t.common.cancel}</GlassDialogClose>
+          <GlassDialogClose variant="solid" onClick={() => void remove()}>{t.settings.confirmRemovePasskey}</GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   )
 }
 
@@ -767,6 +842,7 @@ export function Settings({ onRerunSetup, onSignOut }: { onRerunSetup: () => void
         />
         <Panel>
           <LanguageSelect announce />
+          <TranslationInvite />
         </Panel>
         <Panel title={t.settings.timezone} lead={t.settings.timezoneLead}
           action={(
@@ -780,6 +856,7 @@ export function Settings({ onRerunSetup, onSignOut }: { onRerunSetup: () => void
             </div>
           )}
         />
+        <ConnectedApps />
         <Passkeys />
         <Panel title={t.settings.signIn} lead={state.owner}>
           <div className="flex flex-wrap gap-2">
@@ -919,6 +996,7 @@ export function Setup({ onDone, initialStep = 0 }: { onDone: () => void; initial
           <>
             <p className="mb-5 text-sm text-neutral-600 dark:text-neutral-300">{t.setup.languageLead}</p>
             <LanguageSelect />
+            <TranslationInvite />
           </>
         )}
         {step === 1 && (

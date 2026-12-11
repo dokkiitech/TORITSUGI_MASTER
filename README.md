@@ -33,6 +33,7 @@ You have a personal calendar, a work calendar, maybe one for a club or a side pr
 - **Sensible defaults**: declined invitations, all-day events and working locations are left alone; the same invitation on two accounts is not duplicated; blocks it created are marked so they never echo back.
 - **Tomorrow's agenda** in Discord or Slack every evening, per account or as one merged list, at the time you pick.
 - **A web UI for everything**: connect accounts, give them nicknames, choose the master, set up notifications, change the sync interval. English and Japanese.
+- **Ask Claude or ChatGPT about your schedule**: an MCP server lets AI apps list your events across every account, find time when you are free on all of them, and check the sync. Read-only, and only after you sign in and allow the app. See [Connect an AI app](#connect-an-ai-app).
 - **Your account, your data**: it runs in your AWS account. Nothing is sent anywhere else.
 
 <p align="center">
@@ -91,6 +92,22 @@ When you connect a calendar, Google shows **"Google hasn't verified this app"** 
 
 The temporary password works for 7 days. To send a new one, update the stack in the CloudFormation console, keep the current template and change the `ResendInvitation` parameter to any new number. A new invitation is only sent while the owner has never signed in.
 
+### Connect an AI app
+
+Toritsugi Master is an MCP server. Copy the URL from **Settings → Connected apps** (it ends in `/mcp`), then:
+
+- **Claude**: Settings → Connectors → **Add custom connector**, paste the URL and press **Connect**.
+- **ChatGPT**: turn on developer mode, then add a custom MCP server with the URL and OAuth sign-in. Which plans and workspaces allow this is up to OpenAI.
+- **Other MCP apps**: add it as a remote (Streamable HTTP) server with OAuth.
+
+The app opens your Toritsugi Master sign-in page and asks you to allow it; check the address it returns to. It can then use three read-only tools:
+
+- `list_events`: events across every account for up to 31 days, each listed once with the calendar it comes from. Busy blocks are left out. Private events from private sources show only their time.
+- `find_free_time`: times you are free on every calendar at once, optionally within working hours and on weekdays.
+- `get_sync_status`: each calendar's status and block count, and the last sync and its counts.
+
+Disconnect an app in **Settings → Connected apps**.
+
 ### Update and uninstall
 
 - **Update**: when a newer release is out, the overview in the web UI says so (the stack checks GitHub once a day; **Settings → Version → Check for updates** checks right away). Press **Update now** there and confirm; CloudFormation updates the stack in 5 to 15 minutes and rolls back on its own if anything fails. The web UI does this through a role the stack creates for CloudFormation, limited to this stack's own resources and to templates from the official bucket. Stacks from before this feature, or updates by hand: in the CloudFormation console, select the stack, choose **Update stack → Make a direct update → Replace existing template**, and enter `https://toritsugi-master-templates.s3.ap-northeast-1.amazonaws.com/latest/template.yaml`. Keep the parameters as they are; `CodeUrl` and `CodeSha256` stay empty so the stack uses the new release's package.
@@ -118,6 +135,7 @@ Lambda's and Cognito's free tiers do not expire after 12 months. A longer sync i
 - Session tokens live in `httpOnly`, `Secure`, `SameSite=Strict` cookies and never reach JavaScript. Every API call is checked with Cognito on the server, and every change must carry a custom header that other sites cannot send.
 - Connecting a Google account only completes for a flow the signed-in owner started: the OAuth state and PKCE verifier stay on the server for ten minutes, must match the browser that started the flow, and work once.
 - Google refresh tokens, webhook URLs and settings are stored encrypted (SSE-S3) in a private S3 bucket in your account. The web UI never shows them back.
+- MCP apps sign in with OAuth 2.1 and PKCE through your own Toritsugi Master: the app opens your sign-in page, and nothing is shared until you press **Allow**. Apps get read-only access tokens that last an hour; only their hashes are stored. Disconnect an app in **Settings → Connected apps** and its tokens stop working at once.
 - "Forgot your password?" sends a 6-digit code only to the owner's address. Invitations are never sent from the sign-in page.
 
 ## Development

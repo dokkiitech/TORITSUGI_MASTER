@@ -32,6 +32,8 @@ const state: AppState = {
   version: { current: '20261211.2', latest: '20261212', update_available: true, can_update: true },
   owner: 'aiko@example.com',
   redirect_uri: 'https://d1a2b3c4example.cloudfront.net/oauth/callback',
+  mcp_url: 'https://d1a2b3c4example.cloudfront.net/mcp',
+  apps: [{ id: 'g1', client_name: 'Claude', redirect_host: 'claude.ai', created_at: iso(60 * 24 * 3), last_used: iso(30) }],
 }
 
 const updatedTo = sessionStorage.getItem(MOCK_VERSION)
@@ -188,6 +190,26 @@ export const mockApi: Api = {
     await wait(300)
     return day(format)
   },
+  async connectClient({ client_id, redirect_uri }) {
+    await wait(300)
+    if (!client_id || !redirect_uri) throw new ApiError(400, 'invalid_connect_request')
+    return { client_name: 'Claude', redirect_host: new URL(redirect_uri).host }
+  },
+  async approveConnect(request) {
+    await wait()
+    state.apps.unshift({ id: `g${Date.now()}`, client_name: 'Claude', redirect_host: new URL(request.redirect_uri).host, created_at: iso(), last_used: null })
+    state.activity.unshift({ at: iso(), kind: 'app_connected', app: 'Claude' })
+    return { redirect: '#overview' }
+  },
+  async denyConnect() {
+    await wait(300)
+    return { redirect: '#overview' }
+  },
+  disconnectApp: (id) => change(() => {
+    const app = state.apps.find((a) => a.id === id)
+    state.apps = state.apps.filter((a) => a.id !== id)
+    if (app) state.activity.unshift({ at: iso(), kind: 'app_disconnected', app: app.client_name })
+  }),
   async checkRelease() {
     await wait(600)
     return snapshot()

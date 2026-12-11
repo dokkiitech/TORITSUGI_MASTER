@@ -3,7 +3,7 @@ import { DashboardSquare01Icon, Notification03Icon, Settings01Icon, UserMultiple
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { api, type SignInResult } from '@/api'
-import { AddPasskey, ForgotPassword, NewPassword, SignIn } from '@/auth'
+import { AddPasskey, Connect, ForgotPassword, NewPassword, pendingConnect, rememberConnect, SignIn } from '@/auth'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { BRIEF, DataProvider, describe, useData } from '@/data'
 import { I18n, initialLang, isLang, LOCALES, saveLang, type Lang } from '@/i18n'
@@ -11,10 +11,10 @@ import { Accounts, Notifications, Overview, Settings, Setup } from '@/screens'
 import { Tour, TOUR_PAGES } from '@/tour'
 import { Mark } from '@/ui'
 
-const pages = ['overview', 'accounts', 'notifications', 'preferences', 'setup', 'sign-in', 'new-password', 'add-passkey', 'reset-password', 'loading'] as const
+const pages = ['overview', 'accounts', 'notifications', 'preferences', 'setup', 'sign-in', 'new-password', 'add-passkey', 'reset-password', 'connect', 'loading'] as const
 type Page = (typeof pages)[number]
 const signedOutPages: readonly Page[] = ['sign-in', 'new-password', 'reset-password']
-const bare: readonly Page[] = ['setup', 'sign-in', 'new-password', 'add-passkey', 'reset-password', 'loading']
+const bare: readonly Page[] = ['setup', 'sign-in', 'new-password', 'add-passkey', 'reset-password', 'connect', 'loading']
 const icons = { overview: DashboardSquare01Icon, accounts: UserMultipleIcon, notifications: Notification03Icon, preferences: Settings01Icon }
 
 function readHash() {
@@ -40,6 +40,7 @@ function Shell({ lang, setLang }: { lang: Lang; setLang: (lang: Lang) => void })
   const enter = useCallback(async (preferred?: Page | null) => {
     const next = await reload()
     if (isLang(next.settings.language) && next.settings.language !== lang) setLang(next.settings.language)
+    if (pendingConnect()) return go('connect')
     if (!next.setup_complete) return go('setup')
     go(preferred && !bare.includes(preferred) ? preferred : 'overview')
   }, [reload, go, lang, setLang])
@@ -49,6 +50,7 @@ function Shell({ lang, setLang }: { lang: Lang; setLang: (lang: Lang) => void })
     if (booted.current) return
     booted.current = true
     const { page: wanted, params } = readHash()
+    if (wanted === 'connect') rememberConnect(params)
     const connected = params.get('connected')
     const error = params.get('error')
     if (connected) {
@@ -121,6 +123,11 @@ function Shell({ lang, setLang }: { lang: Lang; setLang: (lang: Lang) => void })
       {page === 'add-passkey' && (
         <main className="px-4 sm:px-6">
           <AddPasskey onDone={() => void enter()} />
+        </main>
+      )}
+      {page === 'connect' && (
+        <main className="px-4 sm:px-6">
+          <Connect onCancel={() => void enter()} />
         </main>
       )}
       {page === 'setup' && state && (

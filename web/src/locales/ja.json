@@ -103,6 +103,8 @@
     "windowLead": "何日先までの予定をコピーするか。",
     "days": "{count}日",
     "language": "言語",
+    "translate": "使いたい言語がありませんか？ 翻訳への協力を募集しています。",
+    "translateLink": "言語の追加方法",
     "timezone": "タイムゾーン",
     "danger": "取り扱い注意",
     "rerun": "セットアップをやり直す",
@@ -128,11 +130,25 @@
     "useDevice": "{tz} にする",
     "passkeysEmpty": "まだパスキーがありません。",
     "removePasskey": "削除",
+    "removePasskeyTitle": "パスキー「{name}」を削除しますか？",
+    "removePasskeyBody": "このパスキーではサインインできなくなります。端末に保存されたパスキーは、端末の設定から別に削除してください。",
+    "removeLastPasskey": "これが最後のパスキーです。削除すると、サインインにはパスワードを使います。",
+    "confirmRemovePasskey": "パスキーを削除",
     "passkeyAdded": "パスキーを登録しました",
     "passkeyRemoved": "パスキーを削除しました",
     "currentPassword": "今のパスワード",
     "passwordChanged": "パスワードを変更しました",
-    "save": "保存"
+    "save": "保存",
+    "apps": "連携中のアプリ",
+    "appsLead": "Claude などの MCP アプリからカレンダーを読めるようにします。この URL をカスタムコネクタとして追加し、アプリに求められたらここでサインインしてください。",
+    "mcpUrl": "MCP の URL",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "appsEmpty": "連携中のアプリはまだありません。",
+    "lastUsed": "{date} に使用",
+    "connectedOn": "{date} に連携",
+    "disconnectApp": "連携を解除",
+    "appDisconnected": "{app} の連携を解除しました"
   },
   "tour": {
     "label": "かんたんツアー",
@@ -158,6 +174,21 @@
     "back": "戻る",
     "next": "次へ",
     "done": "使いはじめる"
+  },
+  "connect": {
+    "title": "{app} を連携しますか？",
+    "lead": "{app} が Toritsugi Master を通してあなたのカレンダーを読もうとしています。",
+    "returnsTo": "戻り先",
+    "returnsToLead": "許可すると、このアドレスに戻ります。連携しようとしているアプリのものか確かめてください。",
+    "can": "できること",
+    "read": "連携中のすべての Google アカウントの予定と空き時間を見る",
+    "status": "同期が動いているかを見る",
+    "cannot": "予定の変更・追加・削除はできません。",
+    "allow": "許可",
+    "deny": "拒否",
+    "invalid": "この連携リンクはもう使えません。アプリからもう一度連携を始めてください。",
+    "invalidTitle": "リンクが無効です",
+    "home": "Toritsugi Master を開く"
   },
   "auth": {
     "signIn": {
@@ -311,6 +342,8 @@
     "account_error": "{calendar_id}: ログインが切れました",
     "setup_complete": "セットアップが終わり、同期を始めました",
     "empty": "まだありません。最初の同期のあとに表示されます。",
-    "update_started": "{version} への更新を始めました"
+    "update_started": "{version} への更新を始めました",
+    "app_connected": "{app} を連携しました",
+    "app_disconnected": "{app} の連携を解除しました"
   }
 }
