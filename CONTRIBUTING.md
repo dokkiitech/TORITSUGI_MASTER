@@ -80,7 +80,16 @@ The release pull request from `development` into `main` and Dependabot's branche
 
 ## Translations
 
-To add a language, copy `web/src/locales/en.json` to `<code>.json`, translate the values, register it in `web/src/i18n.ts` and add the same code to `LANGUAGES` in `toritsugi/state.py`. Blocks and notifications use the language too (`toritsugi/sync.py`, `toritsugi/notify.py`).
+Toritsugi Master speaks English and Japanese so far. Help with another language, or a better wording in an existing one, is very welcome. You do not need to write code:
+
+- **Fix a translation**: edit the text in `web/src/locales/<code>.json` and open a pull request, or open an issue quoting the screen and the better wording.
+- **Add a language**:
+  1. Copy `web/src/locales/en.json` to `<code>.json` (for example `fr.json`) and translate the values. Keep the keys and every `{placeholder}`.
+  2. Translate the few texts that go to calendars and notifications in `toritsugi/sync.py` and `toritsugi/notify.py`.
+  3. Register the language in `web/src/i18n.ts` and add its code to `LANGUAGES` in `toritsugi/state.py`.
+  4. Open a pull request. If steps 2 and 3 are too much, send step 1 alone and say so; a maintainer will finish the rest.
+
+See [web/src/locales/README.md](web/src/locales/README.md) for the details.
 
 ## Releases
 

@@ -696,7 +696,7 @@ class App:
                     if found["id"] == grant["id"]:
                         found["last_used"] = now_iso(now)
             update(self.store, touch)
-        reply = mcp.handle(message, state)
+        reply = mcp.handle(message, mcp.Context(state, now, google.Calendar))
         if reply is None:
             return Response(202, b"", "application/json", {"Cache-Control": "no-store"})
         return Response.json(reply)
