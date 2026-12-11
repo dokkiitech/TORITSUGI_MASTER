@@ -30,6 +30,7 @@ def new_state(language="en", timezone_name="UTC"):
         "cleanup": [],
         "sync": {"last_run": None, "last_result": None, "last_error": None, "busy_until": None, "rerun_at": None},
         "activity": [],
+        "release": {"latest": None, "checked_at": None},
         "setup_complete": False,
     }
 

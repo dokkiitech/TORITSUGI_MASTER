@@ -11,7 +11,7 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import agenda, google, notify, worker
+from . import agenda, google, notify, release, worker
 from .auth import AuthError
 from .state import LANGUAGES, SYNC_INTERVALS, SYNC_WINDOWS, account, log, next_color, now_iso, public_view
 from .store import update
@@ -275,7 +275,7 @@ class App:
         return Response.json({"ok": True}, cookies=jar)
 
     def view(self, request, state, jar=()):
-        return Response.json({**public_view(state), "owner": self.auth.owner,
+        return Response.json({**public_view(state), "version": release.view(state), "owner": self.auth.owner,
                               "redirect_uri": request.base_url + "/oauth/callback"}, cookies=list(jar))
 
     def state(self, request):

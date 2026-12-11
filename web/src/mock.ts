@@ -27,6 +27,7 @@ const state: AppState = {
     { at: iso(150), kind: 'connected', calendar_id: 'aiko@club.example.org' },
   ],
   setup_complete: false,
+  version: { current: '20261211.2', latest: '20261212', update_available: true },
   owner: 'aiko@example.com',
   redirect_uri: 'https://d1a2b3c4example.cloudfront.net/oauth/callback',
 }

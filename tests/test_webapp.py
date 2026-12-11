@@ -96,6 +96,12 @@ class WebAppTests(unittest.TestCase):
         self.assertNotIn("refresh_token", json.dumps(body))
         self.assertEqual(body["redirect_uri"], "https://abc.lambda-url.ap-northeast-1.on.aws/oauth/callback")
 
+    def test_state_says_when_an_update_is_out(self):
+        self.store.state["release"]["latest"] = "20261212"
+        with mock.patch.object(webapp.release, "CURRENT", "20261211.2"):
+            _, body = self.call("GET", "/api/state", cookies=SIGNED_IN)
+        self.assertEqual(body["version"], {"current": "20261211.2", "latest": "20261212", "update_available": True})
+
     def test_first_sign_in_sets_a_new_password(self):
         response, body = self.call("POST", "/api/auth/sign-in", {"email": OWNER, "password": "temporary"})
         self.assertEqual(body, {"challenge": "new_password"})
