@@ -31,6 +31,7 @@ def new_state(language="en", timezone_name="UTC"):
         "sync": {"last_run": None, "last_result": None, "last_error": None, "busy_until": None, "rerun_at": None},
         "activity": [],
         "release": {"latest": None, "checked_at": None},
+        "connect": {"key": None, "grants": [], "codes": []},
         "setup_complete": False,
     }
 
@@ -43,6 +44,8 @@ def normalize(state):
         state["settings"].setdefault(key, copy.deepcopy(value))
     for key, value in base["sync"].items():
         state["sync"].setdefault(key, value)
+    for key, value in base["connect"].items():
+        state["connect"].setdefault(key, copy.deepcopy(value))
     return state
 
 
@@ -82,6 +85,8 @@ def public_view(state):
         "sync": state["sync"],
         "blocks": len(state["mirrors"]),
         "activity": state["activity"],
+        "apps": [{key: g.get(key) for key in ("id", "client_name", "redirect_host", "created_at", "last_used")}
+                 for g in state["connect"]["grants"]],
         "setup_complete": state["setup_complete"],
     }
 

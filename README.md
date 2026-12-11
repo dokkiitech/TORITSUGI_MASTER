@@ -33,6 +33,7 @@ You have a personal calendar, a work calendar, maybe one for a club or a side pr
 - **Sensible defaults**: declined invitations, all-day events and working locations are left alone; the same invitation on two accounts is not duplicated; blocks it created are marked so they never echo back.
 - **Tomorrow's agenda** in Discord or Slack every evening, per account or as one merged list, at the time you pick.
 - **A web UI for everything**: connect accounts, give them nicknames, choose the master, set up notifications, change the sync interval. English and Japanese.
+- **Ask Claude about your schedule**: an MCP server lets Claude and other MCP apps read your calendars, after you sign in and allow them. Copy the URL from **Settings → Connected apps** and add it as a custom connector. Read-only.
 - **Your account, your data**: it runs in your AWS account. Nothing is sent anywhere else.
 
 <p align="center">
@@ -118,6 +119,7 @@ Lambda's and Cognito's free tiers do not expire after 12 months. A longer sync i
 - Session tokens live in `httpOnly`, `Secure`, `SameSite=Strict` cookies and never reach JavaScript. Every API call is checked with Cognito on the server, and every change must carry a custom header that other sites cannot send.
 - Connecting a Google account only completes for a flow the signed-in owner started: the OAuth state and PKCE verifier stay on the server for ten minutes, must match the browser that started the flow, and work once.
 - Google refresh tokens, webhook URLs and settings are stored encrypted (SSE-S3) in a private S3 bucket in your account. The web UI never shows them back.
+- MCP apps sign in with OAuth 2.1 and PKCE through your own Toritsugi Master: the app opens your sign-in page, and nothing is shared until you press **Allow**. Apps get read-only access tokens that last an hour; only their hashes are stored. Disconnect an app in **Settings → Connected apps** and its tokens stop working at once.
 - "Forgot your password?" sends a 6-digit code only to the owner's address. Invitations are never sent from the sign-in page.
 
 ## Development
