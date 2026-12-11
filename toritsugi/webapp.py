@@ -8,7 +8,7 @@ import os
 import re
 import secrets
 import urllib.parse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import agenda, google, notify, worker
@@ -353,16 +353,28 @@ class App:
         if not state.get("google_client"):
             raise HttpError(400, "no_google_client")
         url, oauth_state, verifier = google.authorization(state["google_client"], request.base_url + "/oauth/callback")
-        value = base64.urlsafe_b64encode(json.dumps({"s": oauth_state, "v": verifier}).encode()).decode()
-        return Response.json({"url": url}, cookies=[cookie(OAUTH, value, 600, "/oauth", "Lax")])
+        expires = now_iso(datetime.now(timezone.utc) + timedelta(minutes=10))
+
+        def remember(fresh):
+            fresh["oauth_flow"] = {"state": oauth_state, "verifier": verifier, "expires": expires}
+        update(self.store, remember)
+        return Response.json({"url": url}, cookies=[cookie(OAUTH, oauth_state, 600, "/oauth", "Lax")])
 
     def callback(self, request):
         done = [cookie(OAUTH, "", 0, "/oauth", "Lax")]
-        try:
-            flow = json.loads(base64.urlsafe_b64decode(request.cookies.get(OAUTH, "") or b"e30="))
-        except ValueError:
-            flow = {}
-        if not flow.get("s") or not secrets.compare_digest(flow["s"], request.query.get("state", "")):
+        given = request.query.get("state", "")
+        flow = {}
+
+        def take(fresh):
+            pending = fresh.get("oauth_flow") or {}
+            if (given and pending.get("state")
+                    and secrets.compare_digest(pending["state"], given)
+                    and secrets.compare_digest(request.cookies.get(OAUTH, ""), given)
+                    and datetime.fromisoformat(pending["expires"]) > datetime.now(timezone.utc)):
+                flow.update(pending)
+                del fresh["oauth_flow"]
+        update(self.store, take)
+        if not flow:
             return Response.redirect("/#accounts?error=expired", done)
         state, _ = self.store.get()
         page = "setup" if not state["setup_complete"] else "accounts"
@@ -372,7 +384,7 @@ class App:
         if not client:
             return Response.redirect("/#setup?error=no_google_client", done)
         try:
-            token = google.exchange_code(client, request.query.get("code", ""), flow["v"], request.base_url + "/oauth/callback")
+            token = google.exchange_code(client, request.query.get("code", ""), flow["verifier"], request.base_url + "/oauth/callback")
             calendar_id = google.primary_calendar_id(token["access_token"])
         except google.ApiError as exc:
             return Response.redirect(f"/#{page}?error=" + google.connect_error(exc), done)

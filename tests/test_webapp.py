@@ -154,21 +154,42 @@ class WebAppTests(unittest.TestCase):
         self.assertTrue(body["url"].startswith("https://accounts.google.com/"))
         response = self.app.handle(request("GET", "/oauth/callback", query={"state": "nope", "code": "c"}, cookies={}))
         self.assertEqual(response.headers["Location"], "/#accounts?error=expired")
-        flow = json.dumps({"s": "st", "v": "ver"}).encode()
-        import base64
-        jar = {"tm_oauth": base64.urlsafe_b64encode(flow).decode()}
+        flow = self.store.state["oauth_flow"]
+        jar = {"tm_oauth": flow["state"]}
         self.app.invoke_worker = mock.Mock()
         with mock.patch.object(webapp.google, "exchange_code", return_value={"access_token": "x", "refresh_token": "r"}), \
                 mock.patch.object(webapp.google, "primary_calendar_id", return_value="c@example.com"):
-            response = self.app.handle(request("GET", "/oauth/callback", query={"state": "st", "code": "c"}, cookies=jar))
+            response = self.app.handle(request("GET", "/oauth/callback", query={"state": flow["state"], "code": "c"}, cookies=jar))
         self.assertEqual(response.headers["Location"], "/#accounts?connected=c%40example.com")
+        self.assertNotIn("oauth_flow", self.store.state)
         self.app.invoke_worker.assert_called_once()
         self.assertEqual(self.store.state["accounts"][-1]["calendar_id"], "c@example.com")
+        self.call("POST", "/api/google/connect", {}, SIGNED_IN)
+        flow = self.store.state["oauth_flow"]
+        jar = {"tm_oauth": flow["state"]}
         disabled = webapp.google.ApiError(403, json.dumps({"error": {"status": "PERMISSION_DENIED", "errors": [{"reason": "accessNotConfigured"}]}}))
         with mock.patch.object(webapp.google, "exchange_code", return_value={"access_token": "x", "refresh_token": "r"}), \
                 mock.patch.object(webapp.google, "primary_calendar_id", side_effect=disabled):
-            response = self.app.handle(request("GET", "/oauth/callback", query={"state": "st", "code": "c"}, cookies=jar))
+            response = self.app.handle(request("GET", "/oauth/callback", query={"state": flow["state"], "code": "c"}, cookies=jar))
         self.assertEqual(response.headers["Location"], "/#accounts?error=calendar_api_disabled")
+
+    def test_callback_rejects_a_flow_the_owner_did_not_start(self):
+        accounts = len(self.store.state["accounts"])
+        forged = {"tm_oauth": "attacker"}
+        with mock.patch.object(webapp.google, "exchange_code", return_value={"access_token": "x", "refresh_token": "r"}) as exchange, \
+                mock.patch.object(webapp.google, "primary_calendar_id", return_value="attacker@example.com"):
+            response = self.app.handle(request("GET", "/oauth/callback", query={"state": "attacker", "code": "c"}, cookies=forged))
+            self.assertEqual(response.headers["Location"], "/#accounts?error=expired")
+            self.call("POST", "/api/google/connect", {}, SIGNED_IN)
+            real = self.store.state["oauth_flow"]["state"]
+            response = self.app.handle(request("GET", "/oauth/callback", query={"state": real, "code": "c"}, cookies=forged))
+            self.assertEqual(response.headers["Location"], "/#accounts?error=expired")
+            self.assertIn("oauth_flow", self.store.state)
+            self.store.state["oauth_flow"]["expires"] = "2000-01-01T00:00:00+00:00"
+            response = self.app.handle(request("GET", "/oauth/callback", query={"state": real, "code": "c"}, cookies={"tm_oauth": real}))
+            self.assertEqual(response.headers["Location"], "/#accounts?error=expired")
+        exchange.assert_not_called()
+        self.assertEqual(len(self.store.state["accounts"]), accounts)
 
     def test_google_client_is_parsed_with_specific_errors(self):
         cases = {"{": "not_json", json.dumps({"installed": {"client_id": "a", "client_secret": "b"}}): "desktop_client",
