@@ -41,7 +41,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Sign in to AWS
         if: vars.TEMPLATE_BUCKET != ''
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.TEMPLATE_ROLE_ARN }}
           aws-region: ${{ vars.TEMPLATE_REGION }}
