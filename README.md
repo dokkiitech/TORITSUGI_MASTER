@@ -11,19 +11,20 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f5bd3"></a>
-  <img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-e8553d">
+  <a href="https://github.com/dokkiitech/TORITSUGI_MASTER/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dokkiitech/TORITSUGI_MASTER?label=release&color=e8553d"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/overview.png" alt="The overview screen: last sync, busy blocks, account health and recent activity" width="820">
+  <img src="docs/screenshots/demo.gif" alt="An event on the Work calendar appears as a Busy block on the Personal and Club calendars, and follows when it moves" width="820">
 </p>
-
-> [!NOTE]
-> Toritsugi Master is in pre-release. The Launch Stack buttons below start working with the first release.
 
 ## Why
 
 You have a personal calendar, a work calendar, maybe one for a club or a side project. Each one only knows about its own events, so people double-book you. Toritsugi Master copies every event to your other calendars as a plain **Busy** block, both ways, and keeps them in step when events move or get cancelled. Titles, descriptions, attendees and meeting links stay where they were.
+
+<p align="center">
+  <img src="docs/screenshots/overview.png" alt="The overview screen: last sync, busy blocks, account health and recent activity" width="820">
+</p>
 
 ## Features
 
