@@ -33,7 +33,7 @@ You have a personal calendar, a work calendar, maybe one for a club or a side pr
 - **Sensible defaults**: declined invitations, all-day events and working locations are left alone; the same invitation on two accounts is not duplicated; blocks it created are marked so they never echo back.
 - **Tomorrow's agenda** in Discord or Slack every evening, per account or as one merged list, at the time you pick.
 - **A web UI for everything**: connect accounts, give them nicknames, choose the master, set up notifications, change the sync interval. English and Japanese.
-- **Ask Claude about your schedule**: an MCP server lets Claude and other MCP apps read your calendars, after you sign in and allow them. Copy the URL from **Settings → Connected apps** and add it as a custom connector. Read-only.
+- **Ask Claude or ChatGPT about your schedule**: an MCP server lets AI apps list your events across every account, find time when you are free on all of them, and check the sync. Read-only, and only after you sign in and allow the app. See [Connect an AI app](#connect-an-ai-app).
 - **Your account, your data**: it runs in your AWS account. Nothing is sent anywhere else.
 
 <p align="center">
@@ -91,6 +91,22 @@ When you connect a calendar, Google shows **"Google hasn't verified this app"** 
 ### If the invitation expires
 
 The temporary password works for 7 days. To send a new one, update the stack in the CloudFormation console, keep the current template and change the `ResendInvitation` parameter to any new number. A new invitation is only sent while the owner has never signed in.
+
+### Connect an AI app
+
+Toritsugi Master is an MCP server. Copy the URL from **Settings → Connected apps** (it ends in `/mcp`), then:
+
+- **Claude**: Settings → Connectors → **Add custom connector**, paste the URL and press **Connect**.
+- **ChatGPT**: turn on developer mode, then add a custom MCP server with the URL and OAuth sign-in. Which plans and workspaces allow this is up to OpenAI.
+- **Other MCP apps**: add it as a remote (Streamable HTTP) server with OAuth.
+
+The app opens your Toritsugi Master sign-in page and asks you to allow it; check the address it returns to. It can then use three read-only tools:
+
+- `list_events`: events across every account for up to 31 days, each listed once with the calendar it comes from. Busy blocks are left out. Private events from private sources show only their time.
+- `find_free_time`: times you are free on every calendar at once, optionally within working hours and on weekdays.
+- `get_sync_status`: each calendar's status and block count, and the last sync and its counts.
+
+Disconnect an app in **Settings → Connected apps**.
 
 ### Update and uninstall
 
