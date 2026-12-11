@@ -45,17 +45,12 @@ You have a personal calendar, a work calendar, maybe one for a club or a side pr
 
 ## How it works
 
-```mermaid
-flowchart LR
-  you([You]) -->|HTTPS| url[Lambda Function URL]
-  url --> web[Web Lambda<br/>web UI + API]
-  web <--> cognito[(Amazon Cognito<br/>one owner)]
-  web <--> s3[(S3<br/>state and settings)]
-  sched[EventBridge Scheduler<br/>every 5 minutes] --> worker[Worker Lambda<br/>sync + agenda]
-  worker <--> s3
-  worker <--> google[Google Calendar API]
-  worker --> chat[Discord / Slack webhooks]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
+    <img src="docs/architecture.png" alt="Architecture: you and AI apps reach Amazon CloudFront, which forwards to the web Lambda (web UI, API and MCP). The web Lambda signs in through Amazon Cognito and keeps state in Amazon S3. Amazon EventBridge starts the worker Lambda every 5 minutes; it syncs Google Calendar and posts the agenda to Discord and Slack." width="820">
+  </picture>
+</p>
 
 There are no servers to run and no NAT gateway. Sign-in is handled by an Amazon Cognito user pool with a single user, you.
 
