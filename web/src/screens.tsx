@@ -435,17 +435,18 @@ function SendTime({ hook, onSave }: { hook: Webhook; onSave: (time: string) => v
 function Preview({ hook }: { hook: Webhook | undefined }) {
   const { t, lang } = useI18n()
   const [day, setDay] = useState<AgendaDay | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failedFormat, setFailedFormat] = useState<string | null>(null)
   const formatName = hook?.format
   useEffect(() => {
     if (!formatName) return
     let live = true
-    setFailed(false)
-    api.preview(formatName).then((d) => live && setDay(d)).catch(() => live && setFailed(true))
+    api.preview(formatName)
+      .then((d) => { if (live) { setDay(d); setFailedFormat(null) } })
+      .catch(() => live && setFailedFormat(formatName))
     return () => { live = false }
   }, [formatName])
   if (!hook) return <p className="text-sm text-neutral-500">{t.notifications.previewEmpty}</p>
-  if (failed) return <p className="text-sm text-neutral-500">{t.notifications.previewError}</p>
+  if (failedFormat === formatName) return <p className="text-sm text-neutral-500">{t.notifications.previewError}</p>
   if (!day) return <p className="text-sm text-neutral-500">{t.common.loading}</p>
   const date = new Date(day.date + 'T00:00:00')
   const heading = '📅 ' + date.toLocaleDateString(lang === 'ja' ? 'ja-JP' : 'en-US', { month: 'numeric', day: 'numeric', weekday: 'short' })

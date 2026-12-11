@@ -27,7 +27,10 @@ function Shell({ lang, setLang }: { lang: Lang; setLang: (lang: Lang) => void })
   const { state, setState, reload } = useData()
   const [page, setPage] = useState<Page>('loading')
   const [tour, setTour] = useState<number | null>(null)
-  const [setupStep, setSetupStep] = useState(0)
+  const [setupStep, setSetupStep] = useState(() => {
+    const { page: wanted, params } = readHash()
+    return params.get('connected') || (params.get('error') && wanted === 'setup') ? 2 : 0
+  })
 
   const go = useCallback((next: Page, replace = true) => {
     setPage(next)
@@ -50,11 +53,9 @@ function Shell({ lang, setLang }: { lang: Lang; setLang: (lang: Lang) => void })
     const error = params.get('error')
     if (connected) {
       toast.success(t.accounts.connectedToast, { description: connected, duration: BRIEF })
-      setSetupStep(2)
     }
     if (error) {
       toast.error((t.errors as Record<string, string>)[error] ?? error)
-      if (wanted === 'setup') setSetupStep(2)
     }
     api.me().then((me) => {
       if (!me) return go(wanted && signedOutPages.includes(wanted) ? wanted : 'sign-in')
