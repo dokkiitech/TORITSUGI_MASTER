@@ -84,6 +84,17 @@ function LanguageSelect({ announce = false }: { announce?: boolean }) {
   )
 }
 
+function TranslationInvite() {
+  const { t } = useI18n()
+  return (
+    <p className="mt-3 px-1 text-[13px] text-neutral-500">
+      {t.settings.translate}{' '}
+      <a className="text-[#2f5bd3] underline-offset-2 hover:underline dark:text-[#7c9cf0]" href={`${REPOSITORY}/blob/development/CONTRIBUTING.md#translations`}
+        target="_blank" rel="noopener noreferrer">{t.settings.translateLink}</a>
+    </p>
+  )
+}
+
 const REPOSITORY = 'https://github.com/dokkiitech/TORITSUGI_MASTER'
 
 const PENDING_UPDATE = 'toritsugi.update'
@@ -810,6 +821,7 @@ export function Settings({ onRerunSetup, onSignOut }: { onRerunSetup: () => void
         />
         <Panel>
           <LanguageSelect announce />
+          <TranslationInvite />
         </Panel>
         <Panel title={t.settings.timezone} lead={t.settings.timezoneLead}
           action={(
@@ -963,6 +975,7 @@ export function Setup({ onDone, initialStep = 0 }: { onDone: () => void; initial
           <>
             <p className="mb-5 text-sm text-neutral-600 dark:text-neutral-300">{t.setup.languageLead}</p>
             <LanguageSelect />
+            <TranslationInvite />
           </>
         )}
         {step === 1 && (
