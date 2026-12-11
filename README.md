@@ -14,7 +14,7 @@
   <a href="https://github.com/dokkiitech/TORITSUGI_MASTER/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dokkiitech/TORITSUGI_MASTER?label=release&color=e8553d"></a>
 </p>
 
-<!-- INTRO VIDEO: replace this comment with the github.com/user-attachments/... URL of the intro video, on a line of its own. GitHub shows it as a player. -->
+[<!-- INTRO VIDEO: replace this comment with the github.com/user-attachments/... URL of the intro video, on a line of its own. GitHub shows it as a player. -->](https://github.com/user-attachments/assets/525ef62c-326c-44f5-bda8-80b5a5b0bfed)
 
 <p align="center">
   <img src="docs/screenshots/demo.gif" alt="An event on the Work calendar appears as a Busy block on the Personal and Club calendars, and follows when it moves" width="820">
