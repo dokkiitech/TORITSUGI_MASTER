@@ -28,7 +28,7 @@ python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed i
 ## Branches
 
 - `development` is where work happens. Branch from it and open pull requests against it. A maintainer reviews and approves every pull request before it is merged.
-- `main` holds released code. It only changes through a pull request from `development`, and every merge into `main` is released automatically.
+- `main` holds released code. Only the maintainer opens pull requests into it, from `development`, and every merge into `main` is released automatically. A pull request opened against `main` by anyone else is moved to `development`.
 
 Both branches are protected: changes go through pull requests, CI has to pass, and a code owner has to approve.
 

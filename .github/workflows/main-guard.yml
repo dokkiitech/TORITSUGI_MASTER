@@ -1,0 +1,22 @@
+name: Keep main for releases
+
+on:
+  pull_request_target:
+    types: [opened, reopened, edited]
+    branches: [main]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  retarget:
+    if: github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Move the pull request to development
+        run: |
+          gh pr edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --base development
+          gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "Thanks for the pull request! \`main\` only takes releases, so I moved this to \`development\`. See CONTRIBUTING.md for how branches work here."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
