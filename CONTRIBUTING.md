@@ -17,6 +17,7 @@ You need Python 3.12 or newer and Node.js 22.
 ```sh
 git clone https://github.com/dokkiitech/TORITSUGI_MASTER.git
 cd TORITSUGI_MASTER
+git switch development
 python3 -m unittest discover -s tests          # backend tests
 cd web && npm ci && npm run build && cd ..     # web UI
 python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed in as a dev user
@@ -24,9 +25,39 @@ python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed i
 
 `cd web && VITE_MOCK=1 npm run dev` runs the web UI against an in-browser mock, without the backend. The README's Development section describes the layout of the repository.
 
+## Branches
+
+- `development` is where work happens. Branch from it and open pull requests against it. A maintainer reviews and approves every pull request before it is merged.
+- `main` holds released code. Only the maintainer opens pull requests into it, from `development`, and every merge into `main` is released automatically. A pull request opened against `main` by anyone else is moved to `development`.
+
+Both branches are protected: changes go through pull requests, CI has to pass, and a code owner has to approve.
+
+## Branch names and pull request titles
+
+Both start with the type of change, as in [Conventional Commits](https://www.conventionalcommits.org/). CI checks them on every pull request.
+
+| Type | For |
+|---|---|
+| `feat` | A new feature |
+| `fix` | A bug fix |
+| `docs` | Documentation only |
+| `style` | Formatting, no change in behaviour |
+| `refactor` | Code changes that neither fix a bug nor add a feature |
+| `perf` | Performance |
+| `test` | Tests only |
+| `build` | The build, packaging or dependencies |
+| `ci` | GitHub Actions |
+| `chore` | Anything else that does not touch the app |
+| `revert` | Reverting an earlier change |
+
+- **Branch**: `<type>/<short-description>`, lower case, digits and hyphens: `fix/oauth-callback`, `feat/slack-threads`
+- **Pull request title**: `<type>(<scope>): <description>`, the scope is optional: `fix(auth): bind the Google callback to the owner's flow`. Add `!` after the type or scope for a change that existing deployments have to act on: `feat(template)!: …`
+
+The release pull request from `development` into `main` and Dependabot's branches are exempt from the branch rule.
+
 ## Making a change
 
-1. Fork the repository and branch from `main`.
+1. Fork the repository and branch from `development`, naming the branch as above.
 2. Keep the change focused. One pull request should do one thing.
 3. Add or update tests for behaviour you change. Backend tests live in `tests/` and use only `unittest`.
 4. Run everything before you push:
@@ -34,7 +65,7 @@ python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed i
    python3 -m unittest discover -s tests
    cd web && npx tsc -b && npx eslint src --ignore-pattern 'src/components/liquid-glass/**' && npm run build
    ```
-5. Open a pull request and fill in the template.
+5. Open a pull request against `development` with a title as above, and fill in the template.
 
 ## Conventions
 
@@ -53,7 +84,7 @@ To add a language, copy `web/src/locales/en.json` to `<code>.json`, translate th
 
 ## Releases
 
-Maintainers release by pushing a date tag, `vYYYYMMDD` (or `vYYYYMMDD.2` for a second release on the same day). The Release workflow builds the package, publishes the GitHub release and updates the template behind the Launch Stack buttons.
+Maintainers release by merging `development` into `main` through a pull request. The merge tags `main` with the date in Japan time, `vYYYYMMDD` (`vYYYYMMDD.2` for a second release on the same day), and the Release workflow builds the package, publishes the GitHub release and updates the template behind the Launch Stack buttons.
 
 ## License
 

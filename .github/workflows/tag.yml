@@ -1,0 +1,43 @@
+name: Tag release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pick the next date tag
+        run: |
+          if git tag --points-at "$GITHUB_SHA" | grep -Eq '^v[0-9]{8}(\.[0-9]+)?$'; then
+            echo "This commit is already released."
+            exit 0
+          fi
+          day=$(TZ=Asia/Tokyo date +%Y%m%d)
+          tag="v$day"
+          n=1
+          while git rev-parse -q --verify "refs/tags/$tag" >/dev/null; do
+            n=$((n + 1))
+            tag="v$day.$n"
+          done
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Tag main and start the release
+        if: env.TAG != ''
+        run: |
+          git tag "$TAG" "$GITHUB_SHA"
+          git push origin "$TAG"
+          gh workflow run release.yml --ref "$TAG"
+        env:
+          GH_TOKEN: ${{ github.token }}

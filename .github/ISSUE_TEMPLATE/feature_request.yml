@@ -1,18 +1,40 @@
 name: Feature request
-description: Suggest an idea
+description: Suggest an idea for Toritsugi Master
+title: "feat: "
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Toritsugi Master stays small on purpose: one owner, Google calendars, AWS only, close to free to run. Ideas that fit that are the easiest to take.
   - type: textarea
     id: problem
     attributes:
       label: What problem would this solve?
+      description: Describe the situation you are in, not the solution yet.
+      placeholder: When I ..., I have to ...
     validations:
       required: true
   - type: textarea
-    id: idea
+    id: proposal
     attributes:
-      label: What would you like to happen?
+      label: Proposed solution
+      description: What would you like to happen?
+    validations:
+      required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Anything you tried instead?
+      label: Alternatives considered
+      description: Other ways you tried or thought about.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, mock-ups, links to similar tools.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself.
