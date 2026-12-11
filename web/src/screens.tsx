@@ -682,15 +682,7 @@ function Passkeys() {
             <HugeiconsIcon icon={FingerPrintIcon} className="size-5 text-[#2f5bd3] dark:text-[#7c9cf0]" />
             <span className="min-w-0 flex-1 truncate text-sm text-neutral-800 dark:text-neutral-200">{k.name}</span>
             {k.created_at && <span className="text-xs text-neutral-500 tabular-nums">{format(t.settings.added, { date: new Date(k.created_at).toLocaleDateString() })}</span>}
-            <GlassButton size="sm" onClick={async () => {
-              try {
-                await api.deletePasskey(k.id)
-                toast.success(t.settings.passkeyRemoved, { duration: BRIEF })
-                void load()
-              } catch (error) {
-                toast.error(describe(t, error))
-              }
-            }}>{t.settings.removePasskey}</GlassButton>
+            <RemovePasskey passkey={k} last={keys.length === 1} onRemoved={() => void load()} />
           </li>
         ))}
       </ul>
@@ -737,6 +729,35 @@ function ConnectedApps() {
         ))}
       </ul>
     </Panel>
+  )
+}
+
+function RemovePasskey({ passkey, last, onRemoved }: { passkey: Passkey; last: boolean; onRemoved: () => void }) {
+  const { t } = useI18n()
+  const remove = async () => {
+    try {
+      await api.deletePasskey(passkey.id)
+      toast.success(t.settings.passkeyRemoved, { description: passkey.name, duration: BRIEF })
+      onRemoved()
+    } catch (error) {
+      toast.error(describe(t, error))
+    }
+  }
+  return (
+    <GlassDialog alert>
+      <GlassDialogTrigger size="sm">{t.settings.removePasskey}</GlassDialogTrigger>
+      <GlassDialogContent>
+        <GlassDialogTitle>{format(t.settings.removePasskeyTitle, { name: passkey.name })}</GlassDialogTitle>
+        <GlassDialogDescription>
+          {t.settings.removePasskeyBody}
+          {last && <><br /><br />{t.settings.removeLastPasskey}</>}
+        </GlassDialogDescription>
+        <GlassDialogFooter>
+          <GlassDialogClose>{t.common.cancel}</GlassDialogClose>
+          <GlassDialogClose variant="solid" onClick={() => void remove()}>{t.settings.confirmRemovePasskey}</GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   )
 }
 
