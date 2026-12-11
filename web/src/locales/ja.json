@@ -34,6 +34,9 @@
     "synced": "同期しました",
     "syncedDetail": "追加・更新 {written} 件、削除 {deleted} 件",
     "syncSlow": "同期に時間がかかっています。終わると概要に反映されます。",
+    "updateAvailable": "新しいバージョン {latest} が出ています。このスタックは {current} です。",
+    "whatsNew": "変更内容",
+    "howToUpdate": "更新のしかた",
     "nextSync": "次回の同期",
     "syncQueued": "同期中です。終わったらすぐにもう一度同期します。"
   },

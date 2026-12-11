@@ -83,6 +83,8 @@ function LanguageSelect({ announce = false }: { announce?: boolean }) {
   )
 }
 
+const REPOSITORY = 'https://github.com/dokkiitech/TORITSUGI_MASTER'
+
 export function Overview() {
   const { t } = useI18n()
   const state = useAppState()
@@ -137,6 +139,15 @@ export function Overview() {
         <p className="mb-3 rounded-2xl bg-amber-500/12 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
           {format(t.overview.syncError, { error: state.sync.last_error })}
         </p>
+      )}
+      {state.version?.update_available && state.version.latest && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-[#2f5bd3]/10 px-4 py-3 text-sm text-[#1e3a8a] dark:text-blue-200">
+          <p className="min-w-0">{format(t.overview.updateAvailable, { latest: state.version.latest, current: state.version.current })}</p>
+          <span className="flex gap-4 font-semibold">
+            <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}/releases/tag/v${state.version.latest}`} target="_blank" rel="noopener noreferrer">{t.overview.whatsNew}</a>
+            <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}#update-and-uninstall`} target="_blank" rel="noopener noreferrer">{t.overview.howToUpdate}</a>
+          </span>
+        </div>
       )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (

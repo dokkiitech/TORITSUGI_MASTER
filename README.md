@@ -93,7 +93,7 @@ The temporary password works for 7 days. To send a new one, update the stack in 
 
 ### Update and uninstall
 
-- **Update**: in the CloudFormation console, select the stack, choose **Update stack → Make a direct update → Replace existing template**, and enter `https://toritsugi-master-templates.s3.ap-northeast-1.amazonaws.com/latest/template.yaml`. Keep the parameters as they are; `CodeUrl` and `CodeSha256` stay empty so the stack uses the new release's package.
+- **Update**: when a newer release is out, the overview in the web UI says so (the stack checks GitHub once a day). In the CloudFormation console, select the stack, choose **Update stack → Make a direct update → Replace existing template**, and enter `https://toritsugi-master-templates.s3.ap-northeast-1.amazonaws.com/latest/template.yaml`. Keep the parameters as they are; `CodeUrl` and `CodeSha256` stay empty so the stack uses the new release's package.
 - **Uninstall**: delete the stack. Busy blocks already on your calendars stay until you remove them.
 
 ## Cost
