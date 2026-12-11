@@ -85,69 +85,106 @@ function LanguageSelect({ announce = false }: { announce?: boolean }) {
 
 const REPOSITORY = 'https://github.com/dokkiitech/TORITSUGI_MASTER'
 
+const PENDING_UPDATE = 'toritsugi.update'
+
+type PendingUpdate = { target: string; until: number }
+
+function readPending(): PendingUpdate | null {
+  try {
+    const pending = JSON.parse(localStorage.getItem(PENDING_UPDATE) ?? 'null') as PendingUpdate | null
+    if (pending?.target && pending.until > Date.now()) return pending
+  } catch {
+    return null
+  }
+  localStorage.removeItem(PENDING_UPDATE)
+  return null
+}
+
 function UpdateNotice() {
   const { t } = useI18n()
   const state = useAppState()
+  const { reload } = useData()
   const version = state.version
-  const [updating, setUpdating] = useState(false)
+  const [pending, setPending] = useState(readPending)
   const canUpdate = Boolean(version?.update_available && version.can_update)
+  const done = Boolean(pending && version && version.current === pending.target)
+  const updating = Boolean(pending && !done)
 
   useEffect(() => {
-    if (!canUpdate) return
+    if (!updating || !pending) return
     let live = true
-    api.updateStatus().then((status) => live && status.running && setUpdating(true)).catch(() => undefined)
-    return () => { live = false }
-  }, [canUpdate])
-
-  useEffect(() => {
-    if (!updating) return
-    let live = true
-    const until = Date.now() + 45 * 60_000
+    const stop = (error?: string) => {
+      localStorage.removeItem(PENDING_UPDATE)
+      setPending(null)
+      if (error) toast.error(format(t.overview.updateFailed, { reason: error }))
+    }
     const watch = async () => {
-      while (live && Date.now() < until) {
+      while (live && Date.now() < pending.until) {
         await new Promise((resolve) => setTimeout(resolve, 5000))
-        const status = await api.updateStatus().catch(() => null)
-        if (!live || !status || status.running) continue
-        if (status.status === 'UPDATE_COMPLETE') {
-          toast.success(format(t.overview.updated, { version: version?.latest ?? '' }))
-          setTimeout(() => location.reload(), 1500)
-        } else {
-          toast.error(format(t.overview.updateFailed, { reason: status.reason ?? status.status }))
-          setUpdating(false)
+        if (!live) return
+        const next = await reload().catch(() => null)
+        if (!live) return
+        if (next?.version?.current === pending.target) {
+          location.reload()
+          return
         }
-        return
+        const status = await api.updateStatus().catch(() => null)
+        if (live && status && !status.running && status.status !== 'UPDATE_COMPLETE') {
+          stop(status.reason ?? status.status)
+          return
+        }
       }
+      if (live) stop()
     }
     void watch()
     return () => { live = false }
-  }, [updating, t, version?.latest])
+  }, [updating, pending, reload, t])
 
-  if (!version?.update_available || !version.latest) return null
   const start = async () => {
+    if (!version?.latest) return
     try {
       await api.startUpdate()
-      setUpdating(true)
+      const next = { target: version.latest, until: Date.now() + 45 * 60_000 }
+      localStorage.setItem(PENDING_UPDATE, JSON.stringify(next))
+      setPending(next)
     } catch (error) {
       toast.error(describe(t, error))
     }
   }
+  if (done && pending) {
+    const dismiss = () => {
+      localStorage.removeItem(PENDING_UPDATE)
+      setPending(null)
+    }
+    return (
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-900 dark:text-emerald-200">
+        <p className="min-w-0 flex-1 basis-60">{format(t.overview.updated, { version: pending.target })}</p>
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold">
+          <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}/releases/tag/v${pending.target}`} target="_blank" rel="noopener noreferrer">{t.overview.whatsNew}</a>
+          <button type="button" className="underline-offset-2 hover:underline" onClick={dismiss}>{t.overview.dismiss}</button>
+        </span>
+      </div>
+    )
+  }
+  const latest = updating && pending ? pending.target : version?.latest
+  if (!latest || !(updating || version?.update_available)) return null
   return (
     <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-[#2f5bd3]/10 px-4 py-3 text-sm text-[#1e3a8a] dark:text-blue-200">
       <p className="min-w-0 flex-1 basis-60">
         {updating
-          ? format(t.overview.updating, { latest: version.latest })
-          : format(t.overview.updateAvailable, { latest: version.latest, current: version.current })}
+          ? format(t.overview.updating, { latest })
+          : format(t.overview.updateAvailable, { latest, current: version?.current ?? '' })}
       </p>
       <span className="flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold">
-        <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}/releases/tag/v${version.latest}`} target="_blank" rel="noopener noreferrer">{t.overview.whatsNew}</a>
-        {!canUpdate && (
+        <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}/releases/tag/v${latest}`} target="_blank" rel="noopener noreferrer">{t.overview.whatsNew}</a>
+        {!canUpdate && !updating && (
           <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}#update-and-uninstall`} target="_blank" rel="noopener noreferrer">{t.overview.howToUpdate}</a>
         )}
-        {canUpdate && !updating && (
+        {version && canUpdate && !updating && (
           <GlassDialog alert>
             <GlassDialogTrigger size="sm" material="tinted" className={BLUE}>{t.overview.updateNow}</GlassDialogTrigger>
             <GlassDialogContent>
-              <GlassDialogTitle>{format(t.overview.updateTitle, { latest: version.latest })}</GlassDialogTitle>
+              <GlassDialogTitle>{format(t.overview.updateTitle, { latest })}</GlassDialogTitle>
               <GlassDialogDescription>{format(t.overview.updateBody, { current: version.current })}</GlassDialogDescription>
               <GlassDialogFooter>
                 <GlassDialogClose>{t.common.cancel}</GlassDialogClose>
@@ -728,6 +765,15 @@ export function Settings({ onRerunSetup, onSignOut }: { onRerunSetup: () => void
             <GlassButton icon={<HugeiconsIcon icon={Logout03Icon} />} iconPosition="start" onClick={onSignOut}>{t.settings.signOut}</GlassButton>
           </div>
         </Panel>
+        {state.version && (
+          <Panel title={t.settings.version} lead={format(t.settings.versionLead, { current: state.version.current })}
+            action={state.version.current !== 'dev' && (
+              <GlassButton asChild>
+                <a href={`${REPOSITORY}/releases/tag/v${state.version.current}`} target="_blank" rel="noopener noreferrer">{t.settings.releaseNotes}</a>
+              </GlassButton>
+            )}
+          />
+        )}
         <Panel title={t.settings.licenses} lead={t.settings.licensesLead}
           action={(
             <GlassButton asChild>
