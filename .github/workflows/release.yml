@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Read the version from the tag
+        run: |
+          echo "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]{8}(\.[0-9]+)?$' || { echo "tag $GITHUB_REF_NAME is not vYYYYMMDD or vYYYYMMDD.N"; exit 1; }
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - run: python -m unittest discover -s tests
+      - name: Build the package and the template
+        run: scripts/build.sh
+        env:
+          VERSION: ${{ env.VERSION }}
+          CODE_URL: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/toritsugi-${{ env.VERSION }}.zip
+      - name: Publish the GitHub release
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "Toritsugi Master $VERSION" --generate-notes \
+            "build/toritsugi-$VERSION.zip" "build/toritsugi-$VERSION.zip.sha256" "build/template.yaml"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Sign in to AWS
+        if: vars.TEMPLATE_BUCKET != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TEMPLATE_ROLE_ARN }}
+          aws-region: ${{ vars.TEMPLATE_REGION }}
+      - name: Publish the template for the Launch Stack buttons
+        if: vars.TEMPLATE_BUCKET != ''
+        run: |
+          aws s3 cp build/template.yaml "s3://${{ vars.TEMPLATE_BUCKET }}/$VERSION/template.yaml"
+          aws s3 cp build/template.yaml "s3://${{ vars.TEMPLATE_BUCKET }}/latest/template.yaml"

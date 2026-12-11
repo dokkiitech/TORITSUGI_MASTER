@@ -1,0 +1,404 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Toritsugi Master __VERSION__ - busy-block sync across your Google calendars (https://github.com/dokkiitech/TORITSUGI_MASTER)
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Owner }
+        Parameters: [OwnerEmail]
+      - Label: { default: Advanced }
+        Parameters: [ResendInvitation, CodeUrl, CodeSha256]
+    ParameterLabels:
+      OwnerEmail: { default: Your email address }
+      ResendInvitation: { default: Resend the invitation }
+
+Parameters:
+  OwnerEmail:
+    Type: String
+    Description: The invitation with your temporary password is sent here. It becomes your sign-in name.
+    AllowedPattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+    ConstraintDescription: Enter an email address.
+  ResendInvitation:
+    Type: Number
+    Default: 0
+    Description: Change this to any other number and update the stack to send a new invitation (only before your first sign-in).
+  CodeUrl:
+    Type: String
+    Default: __CODE_URL__
+    Description: Where the Lambda package is downloaded from. Keep the default.
+  CodeSha256:
+    Type: String
+    Default: __CODE_SHA256__
+    AllowedPattern: ^[0-9a-f]{64}$
+    Description: SHA-256 of the package. Keep the default.
+
+Resources:
+  StateBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+
+  StateBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref StateBucket
+      PolicyDocument:
+        Statement:
+          - Sid: HttpsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt StateBucket.Arn, !Sub "${StateBucket.Arn}/*"]
+            Condition: { Bool: { aws:SecureTransport: "false" } }
+
+  SetupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: setup
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:DeleteObject, s3:ListBucket]
+                Resource: [!GetAtt StateBucket.Arn, !Sub "${StateBucket.Arn}/*"]
+              - Effect: Allow
+                Action: [cognito-idp:AdminGetUser, cognito-idp:AdminCreateUser]
+                Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
+
+  SetupFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Toritsugi Master setup (copies the package, resends the invitation, empties the bucket on delete)
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: index.handler
+      Timeout: 300
+      MemorySize: 256
+      Role: !GetAtt SetupRole.Arn
+      Code:
+        ZipFile: |
+          import hashlib, json, urllib.request
+          import boto3
+
+          def send(event, context, status, data, physical, reason=""):
+              body = json.dumps({"Status": status, "Reason": reason or "See " + context.log_stream_name,
+                                 "PhysicalResourceId": physical, "StackId": event["StackId"],
+                                 "RequestId": event["RequestId"], "LogicalResourceId": event["LogicalResourceId"],
+                                 "Data": data}).encode()
+              req = urllib.request.Request(event["ResponseURL"], data=body, method="PUT", headers={"Content-Type": ""})
+              urllib.request.urlopen(req, timeout=30).read()
+
+          def handler(event, context):
+              props, kind = event["ResourceProperties"], event["RequestType"]
+              data, physical = {}, event.get("PhysicalResourceId") or props["Kind"]
+              try:
+                  if props["Kind"] == "code":
+                      s3 = boto3.client("s3")
+                      if kind == "Delete":
+                          for page in s3.get_paginator("list_objects_v2").paginate(Bucket=props["Bucket"]):
+                              keys = [{"Key": o["Key"]} for o in page.get("Contents", [])]
+                              if keys:
+                                  s3.delete_objects(Bucket=props["Bucket"], Delete={"Objects": keys})
+                      else:
+                          req = urllib.request.Request(props["Url"], headers={"User-Agent": "toritsugi-setup"})
+                          body = urllib.request.urlopen(req, timeout=120).read()
+                          digest = hashlib.sha256(body).hexdigest()
+                          if digest != props["Sha256"]:
+                              raise ValueError("package SHA-256 is %s, expected %s" % (digest, props["Sha256"]))
+                          data["Key"] = "code/%s.zip" % digest
+                          s3.put_object(Bucket=props["Bucket"], Key=data["Key"], Body=body, ServerSideEncryption="AES256")
+                  elif props["Kind"] == "invite" and kind == "Update":
+                      idp = boto3.client("cognito-idp")
+                      user = idp.admin_get_user(UserPoolId=props["UserPool"], Username=props["Email"])
+                      if user["UserStatus"] == "FORCE_CHANGE_PASSWORD":
+                          idp.admin_create_user(UserPoolId=props["UserPool"], Username=props["Email"],
+                                                MessageAction="RESEND", DesiredDeliveryMediums=["EMAIL"])
+                  send(event, context, "SUCCESS", data, physical)
+              except Exception as exc:
+                  print(exc)
+                  send(event, context, "SUCCESS" if kind == "Delete" else "FAILED", data, physical, str(exc)[:200])
+
+  Code:
+    Type: Custom::ToritsugiCode
+    Properties:
+      ServiceToken: !GetAtt SetupFunction.Arn
+      ServiceTimeout: 600
+      Kind: code
+      Bucket: !Ref StateBucket
+      Url: !Ref CodeUrl
+      Sha256: !Ref CodeSha256
+
+  WorkerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: state
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub "${StateBucket.Arn}/state.json"
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt StateBucket.Arn
+
+  WorkerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-worker
+      RetentionInDays: 14
+
+  WorkerFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: WorkerLogs
+    Properties:
+      FunctionName: !Sub ${AWS::StackName}-worker
+      Description: Toritsugi Master - syncs calendars and sends notifications
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: toritsugi.worker.handler
+      Timeout: 300
+      MemorySize: 256
+      Role: !GetAtt WorkerRole.Arn
+      Code:
+        S3Bucket: !Ref StateBucket
+        S3Key: !GetAtt Code.Key
+      Environment:
+        Variables:
+          STATE_BUCKET: !Ref StateBucket
+
+  WorkerSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Toritsugi Master - every five minutes
+      ScheduleExpression: cron(0/5 * * * ? *)
+      Targets:
+        - Id: worker
+          Arn: !GetAtt WorkerFunction.Arn
+
+  WorkerSchedulePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WorkerFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt WorkerSchedule.Arn
+
+  WebRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: web
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub "${StateBucket.Arn}/state.json"
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt StateBucket.Arn
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt WorkerFunction.Arn
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/toritsugi/${AWS::StackName}/config
+
+  WebLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-web
+      RetentionInDays: 14
+
+  WebFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: WebLogs
+    Properties:
+      FunctionName: !Sub ${AWS::StackName}-web
+      Description: Toritsugi Master - web UI and API
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: toritsugi.webapp.handler
+      Timeout: 30
+      MemorySize: 512
+      Role: !GetAtt WebRole.Arn
+      Code:
+        S3Bucket: !Ref StateBucket
+        S3Key: !GetAtt Code.Key
+      Environment:
+        Variables:
+          STATE_BUCKET: !Ref StateBucket
+          OWNER_EMAIL: !Ref OwnerEmail
+          WORKER_FUNCTION: !Ref WorkerFunction
+          CONFIG_PARAMETER: !Sub /toritsugi/${AWS::StackName}/config
+          ORIGIN_SECRET: !Select [2, !Split ["/", !Ref AWS::StackId]]
+
+  WebUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt WebFunction.Arn
+      AuthType: NONE
+
+  WebUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WebFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  WebInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WebFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  Site:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub Toritsugi Master (${AWS::StackName})
+        Enabled: true
+        HttpVersion: http2and3
+        PriceClass: PriceClass_All
+        Origins:
+          - Id: web
+            DomainName: !Select [2, !Split ["/", !GetAtt WebUrl.FunctionUrl]]
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+            OriginCustomHeaders:
+              - HeaderName: X-Toritsugi-Origin
+                HeaderValue: !Select [2, !Split ["/", !Ref AWS::StackId]]
+        DefaultCacheBehavior:
+          TargetOriginId: web
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub ${AWS::StackName}-owner
+      UserPoolTier: ESSENTIALS
+      UsernameAttributes: [email]
+      UsernameConfiguration: { CaseSensitive: false }
+      AutoVerifiedAttributes: [email]
+      DeletionProtection: INACTIVE
+      AccountRecoverySetting:
+        RecoveryMechanisms: [{ Name: verified_email, Priority: 1 }]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+        InviteMessageTemplate:
+          EmailSubject: You're invited to Toritsugi Master
+          EmailMessage: !Sub
+            - |
+              __INVITE_HTML__
+            - { Url: !Sub "https://${Site.DomainName}/" }
+      VerificationMessageTemplate:
+        DefaultEmailOption: CONFIRM_WITH_CODE
+        EmailSubject: Your Toritsugi Master code
+        EmailMessage: !Sub
+          - |
+            __RESET_HTML__
+          - { Url: !Sub "https://${Site.DomainName}/" }
+      EmailConfiguration: { EmailSendingAccount: COGNITO_DEFAULT }
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 7
+        SignInPolicy:
+          AllowedFirstAuthFactors: [PASSWORD, WEB_AUTHN]
+      WebAuthnRelyingPartyID: !GetAtt Site.DomainName
+      WebAuthnUserVerification: preferred
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: web
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_USER_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits: { AccessToken: minutes, IdToken: minutes, RefreshToken: days }
+
+  Config:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /toritsugi/${AWS::StackName}/config
+      Type: String
+      Value: !Sub '{"user_pool_id": "${UserPool}", "client_id": "${UserPoolClient}", "base_url": "https://${Site.DomainName}"}'
+
+  Owner:
+    Type: AWS::Cognito::UserPoolUser
+    Properties:
+      UserPoolId: !Ref UserPool
+      Username: !Ref OwnerEmail
+      DesiredDeliveryMediums: [EMAIL]
+      UserAttributes:
+        - { Name: email, Value: !Ref OwnerEmail }
+        - { Name: email_verified, Value: "true" }
+
+  Invitation:
+    Type: Custom::ToritsugiInvitation
+    DependsOn: Owner
+    Properties:
+      ServiceToken: !GetAtt SetupFunction.Arn
+      ServiceTimeout: 300
+      Kind: invite
+      UserPool: !Ref UserPool
+      Email: !Ref OwnerEmail
+      Round: !Ref ResendInvitation
+
+Outputs:
+  WebUrl:
+    Description: Open this, then sign in with the temporary password from your invitation email.
+    Value: !Sub https://${Site.DomainName}/
+  OwnerEmail:
+    Description: Your sign-in name.
+    Value: !Ref OwnerEmail
+  StateBucket:
+    Description: Where your settings and Google tokens are kept (encrypted).
+    Value: !Ref StateBucket
+  Version:
+    Value: __VERSION__

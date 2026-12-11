@@ -1,0 +1,60 @@
+# Contributing to Toritsugi Master
+
+Thanks for taking the time to help. Bug reports, translations, documentation fixes and code are all welcome.
+
+By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go through [SECURITY.md](SECURITY.md), not public issues.
+
+## Before you start
+
+- **Bugs**: open an issue with the bug report template. Say what you did, what you expected and what happened, and attach the relevant lines from CloudWatch Logs (`/aws/lambda/<stack>-web` or `<stack>-worker`). Remove email addresses, event titles and webhook URLs first.
+- **Features**: open an issue to talk it through before writing a large change. Toritsugi Master stays small on purpose: one owner, Google calendars, AWS only, close to free to run.
+- **Small fixes** (typos, docs, obvious bugs): a pull request on its own is fine.
+
+## Setting up
+
+You need Python 3.12 or newer and Node.js 22.
+
+```sh
+git clone https://github.com/dokkiitech/TORITSUGI_MASTER.git
+cd TORITSUGI_MASTER
+python3 -m unittest discover -s tests          # backend tests
+cd web && npm ci && npm run build && cd ..     # web UI
+python3 -m toritsugi serve                     # http://127.0.0.1:8787, signed in as a dev user
+```
+
+`cd web && VITE_MOCK=1 npm run dev` runs the web UI against an in-browser mock, without the backend. The README's Development section describes the layout of the repository.
+
+## Making a change
+
+1. Fork the repository and branch from `main`.
+2. Keep the change focused. One pull request should do one thing.
+3. Add or update tests for behaviour you change. Backend tests live in `tests/` and use only `unittest`.
+4. Run everything before you push:
+   ```sh
+   python3 -m unittest discover -s tests
+   cd web && npx tsc -b && npx eslint src --ignore-pattern 'src/components/liquid-glass/**' && npm run build
+   ```
+5. Open a pull request and fill in the template.
+
+## Conventions
+
+- **Backend**: Python standard library only. `boto3` is imported lazily and comes from the Lambda runtime; do not add dependencies to the Lambda package.
+- **No code comments.** Name things so the code explains itself. The vendored Liquid Glass UI keeps its own comments.
+- **`web/src/components/liquid-glass/` is vendored** from [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) and is not edited here. Fix problems upstream, or work around them in our own components.
+- **Text in the web UI** lives in `web/src/locales/`. English (`en.json`) is the reference; add every new key to `ja.json` as well. Emails are English only.
+- **Responsive layout**: check new or changed screens at 375 px wide. The page must never scroll sideways.
+- **CloudFormation**: the rendered template has to stay under 51,200 bytes, and the inline setup function may use only the standard library and `boto3`. `tests/test_template.py` checks both.
+- **Security**: secrets (refresh tokens, client secrets, webhook URLs) never go back to the browser, into logs or into URLs. Every state-changing API call needs the `X-Toritsugi: 1` header.
+- **Commits**: write the subject in the imperative and keep it short ("Queue one extra sync while a sync runs"). Explain the why in the body when it is not obvious.
+
+## Translations
+
+To add a language, copy `web/src/locales/en.json` to `<code>.json`, translate the values, register it in `web/src/i18n.ts` and add the same code to `LANGUAGES` in `toritsugi/state.py`. Blocks and notifications use the language too (`toritsugi/sync.py`, `toritsugi/notify.py`).
+
+## Releases
+
+Maintainers release by pushing a date tag, `vYYYYMMDD` (or `vYYYYMMDD.2` for a second release on the same day). The Release workflow builds the package, publishes the GitHub release and updates the template behind the Launch Stack buttons.
+
+## License
+
+Toritsugi Master is released under the [MIT License](LICENSE). By contributing, you agree that your contributions are licensed under it too.

@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+[data-tour-active] {
+  outline: 2px solid #2f5bd3;
+  outline-offset: 4px;
+  transition: outline-color 0.3s;
+}
+
+html,
+body {
+  overflow-x: clip;
+}

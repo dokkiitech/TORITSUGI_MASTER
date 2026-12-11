@@ -1,0 +1,12 @@
+.local/
+*client_secret*.json
+*credentials*.json
+__pycache__/
+*.pyc
+.pytest_cache/
+
+tasks/
+build/
+
+.claude/
+skills-lock.json

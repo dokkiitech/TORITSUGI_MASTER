@@ -1,0 +1,35 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The Version output of your CloudFormation stack (for example 20261211).
+    validations:
+      required: true
+  - type: input
+    id: region
+    attributes:
+      label: AWS region
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from CloudWatch Logs (/aws/lambda/<stack>-web or <stack>-worker). Remove email addresses, event titles and webhook URLs.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: This is not a security problem (those go to SECURITY.md).
+          required: true

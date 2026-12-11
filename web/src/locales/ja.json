@@ -1,0 +1,293 @@
+{
+  "product": "取次マスター",
+  "tagline": "複数の Google カレンダーの「予定あり」を取り次ぐ",
+  "common": {
+    "saved": "保存しました",
+    "on": "オン",
+    "off": "オフ",
+    "done": "完了",
+    "cancel": "キャンセル",
+    "retry": "もう一度",
+    "loading": "読み込み中…"
+  },
+  "nav": {
+    "overview": "概要",
+    "accounts": "アカウント",
+    "notifications": "通知",
+    "preferences": "設定",
+    "setup": "セットアップ"
+  },
+  "overview": {
+    "title": "概要",
+    "blocks": "予定ありブロック",
+    "accounts": "アカウント",
+    "nextDigest": "次の予定通知",
+    "health": "アカウントの状態",
+    "activity": "最近の動き",
+    "ok": "同期中",
+    "expired": "ログイン切れ",
+    "reconnect": "再接続",
+    "syncError": "前回の同期に失敗しました: {error}",
+    "noAccounts": "まだカレンダーを接続していません。",
+    "syncNow": "今すぐ同期",
+    "syncing": "同期しています",
+    "synced": "同期しました",
+    "syncedDetail": "追加・更新 {written} 件、削除 {deleted} 件",
+    "syncSlow": "同期に時間がかかっています。終わると概要に反映されます。",
+    "nextSync": "次回の同期",
+    "syncQueued": "同期中です。終わったらすぐにもう一度同期します。"
+  },
+  "accounts": {
+    "title": "アカウント",
+    "lead": "接続したカレンダー同士で、予定の入っている時間を共有します。",
+    "add": "アカウントを接続",
+    "master": "マスター",
+    "masterLead": "マスターのカレンダーには予定の中身まで反映します。ほかは「予定あり」だけです。",
+    "masterField": "マスターアカウント",
+    "masterNone": "マスターなし",
+    "private": "マスターで非公開にする",
+    "privateLead": "これらのカレンダーの予定は、マスターに非公開の予定として入ります。",
+    "nickname": "ニックネーム",
+    "nicknameLead": "概要や毎晩の予定通知で、メールアドレスの代わりに表示します。",
+    "nicknamePlaceholder": "仕事",
+    "editNickname": "ニックネームを変更",
+    "remove": "接続を解除",
+    "removeTitle": "{name} の接続を解除しますか？",
+    "removeBody": "取次マスターがこのカレンダーに入れた「予定あり」ブロックを、数分かけて削除します。自分の予定は残ります。",
+    "confirmRemove": "接続を解除",
+    "removed": "接続を解除しました",
+    "connectedToast": "接続しました",
+    "empty": "まだカレンダーがありません。最初の1つを接続しましょう。"
+  },
+  "notifications": {
+    "title": "通知",
+    "lead": "翌日の予定を毎晩 Discord や Slack に送ります。",
+    "add": "Webhook を追加",
+    "url": "Webhook URL",
+    "format": "形式",
+    "detailed": "アカウントごと",
+    "list": "まとめた一覧",
+    "time": "送信時刻",
+    "timeLead": "毎日この時刻に送ります。",
+    "test": "テスト送信",
+    "testSent": "テストメッセージを送りました",
+    "preview": "プレビュー",
+    "enabled": "有効",
+    "name": "名前",
+    "namePlaceholder": "家族のサーバー",
+    "nameHint": "Webhook からはチャンネル名が分からないので、見分けやすい名前を付けてください。",
+    "remove": "削除",
+    "removed": "Webhook を削除しました",
+    "undo": "元に戻す",
+    "previewEmpty": "Webhook を追加すると、翌日の予定のプレビューが出ます。",
+    "previewError": "プレビューを読み込めませんでした。",
+    "added": "Webhook を追加しました"
+  },
+  "settings": {
+    "title": "設定",
+    "interval": "同期の間隔",
+    "intervalLead": "カレンダーを確認する間隔です。同期は時計に合わせて動きます（5分なら :00・:05・:10…、30分なら :00 と :30）。短いほど変更が早く反映され、AWS の料金が少し増えます（5分ごとで月 $0.05 程度）。通知は、送信時刻になって最初の実行で送られます。",
+    "minutes": "{count}分",
+    "window": "同期する期間",
+    "windowLead": "何日先までの予定をコピーするか。",
+    "days": "{count}日",
+    "language": "言語",
+    "timezone": "タイムゾーン",
+    "danger": "取り扱い注意",
+    "rerun": "セットアップをやり直す",
+    "rerunLead": "Google OAuth クライアントの差し替えや、オーナーの変更ができます。",
+    "signIn": "ログイン",
+    "passkeys": "パスキー",
+    "passkeyLead": "この URL に登録したパスキーです。",
+    "addPasskey": "パスキーを追加",
+    "changePassword": "パスワードを変更",
+    "signOut": "ログアウト",
+    "added": "{date} に登録",
+    "licenses": "オープンソースライセンス",
+    "licensesLead": "取次マスターは MIT ライセンスで、ほかのオープンソースソフトウェアを利用しています。",
+    "viewLicenses": "ライセンスを見る",
+    "timezoneLead": "通知の時刻と「翌日」は、このタイムゾーンで決まります。",
+    "useDevice": "{tz} にする",
+    "passkeysEmpty": "まだパスキーがありません。",
+    "removePasskey": "削除",
+    "passkeyAdded": "パスキーを登録しました",
+    "passkeyRemoved": "パスキーを削除しました",
+    "currentPassword": "今のパスワード",
+    "passwordChanged": "パスワードを変更しました",
+    "save": "保存"
+  },
+  "tour": {
+    "label": "かんたんツアー",
+    "steps": [
+      {
+        "title": "ひと目で分かる",
+        "body": "概要では、最後に同期した時刻と、Google のログインが切れたアカウントが分かります。"
+      },
+      {
+        "title": "マスターを決める",
+        "body": "マスターのカレンダーには予定の中身まで入ります。ほかのカレンダーは「予定あり」だけなので、中身が漏れません。"
+      },
+      {
+        "title": "毎晩、翌日の予定を",
+        "body": "Discord や Slack の Webhook を追加すると、選んだ時刻に翌日の予定が届きます。テスト送信で確かめられます。"
+      },
+      {
+        "title": "自分好みに",
+        "body": "同期する期間や言語はここで変えられます。ツアーはここまで。取次マスターは{minutes}分ごとに同期しています。"
+      }
+    ],
+    "skip": "ツアーを飛ばす",
+    "back": "戻る",
+    "next": "次へ",
+    "done": "使いはじめる"
+  },
+  "auth": {
+    "signIn": {
+      "title": "ログイン",
+      "lead": "取次マスターにログインします。",
+      "email": "メールアドレス",
+      "password": "パスワード",
+      "submit": "ログイン",
+      "passkey": "パスキーでログイン",
+      "or": "または",
+      "firstTime": "はじめての方は、招待メールの仮パスワードを使ってください。",
+      "emailMissing": "メールアドレスを入力してください。",
+      "emailInvalid": "メールアドレスの形式が正しくありません。",
+      "passwordMissing": "パスワードを入力してください。"
+    },
+    "newPassword": {
+      "title": "パスワードを決める",
+      "lead": "招待メールの仮パスワードを、自分のパスワードに置き換えます。",
+      "password": "新しいパスワード",
+      "confirm": "新しいパスワード（確認）",
+      "rules": {
+        "length": "8文字以上",
+        "upper": "英大文字を含む",
+        "lower": "英小文字を含む",
+        "number": "数字を含む",
+        "symbol": "記号を含む"
+      },
+      "mismatch": "2つのパスワードが一致しません。",
+      "submit": "パスワードを設定"
+    },
+    "forgot": {
+      "link": "パスワードを忘れた場合",
+      "title": "パスワードを再設定",
+      "lead": "ログインに使うメールアドレスを入力してください。6桁のコードを送ります。",
+      "send": "コードを送る",
+      "sentTitle": "メールを確認してください",
+      "sentLead": "{email} に6桁のコードを送りました。有効期限は1時間です。",
+      "code": "コード",
+      "codeMissing": "6桁のコードを入力してください。",
+      "submit": "パスワードを変更",
+      "back": "ログインに戻る",
+      "changed": "パスワードを変更しました",
+      "changedLead": "新しいパスワードでログインしてください。"
+    },
+    "passkey": {
+      "title": "パスキーを登録",
+      "lead": "次回から Face ID や Touch ID、端末の画面ロックでログインできます。入力も漏えいの心配もありません。",
+      "register": "パスキーを登録",
+      "registering": "登録しています",
+      "registered": "登録しました",
+      "later": "あとで",
+      "note": "パスキーはこの URL でだけ使えます。設定からいつでも追加・削除できます。"
+    }
+  },
+  "setup": {
+    "title": "取次マスターのセットアップ",
+    "steps": [
+      "言語",
+      "Google OAuth クライアント",
+      "カレンダー"
+    ],
+    "languageLead": "取次マスターで使う言語を選んでください。あとから設定でいつでも変えられます。",
+    "oauthLead": "Google Cloud で「ウェブ アプリケーション」の OAuth クライアントを作り、このリダイレクト URI を登録してください。対象は「外部」にして、アプリを「本番環境」に公開してください（テストのままだと 7 日でカレンダーの接続が切れます）。",
+    "redirect": "承認済みのリダイレクト URI",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "clientJson": "クライアント JSON",
+    "clientJsonHint": "ダウンロードした client_secret_….json を貼り付け",
+    "calendarsLead": "カレンダーを2つ以上接続してください。あとからいつでも追加できます。",
+    "back": "戻る",
+    "next": "次へ",
+    "start": "同期を開始",
+    "starting": "開始しています",
+    "started": "同期中",
+    "clientSaved": "OAuth クライアントを登録しました",
+    "clientRegistered": "登録済みのクライアント: {id}",
+    "needTwo": "始めるには、カレンダーを2つ以上接続してください。",
+    "check": {
+      "title": "設定の確認",
+      "checking": "Google に確認しています",
+      "again": "もう一度確認",
+      "passed": "OAuth クライアントの設定は問題ありません",
+      "names": {
+        "client": "クライアント ID",
+        "redirect": "リダイレクト URI",
+        "secret": "クライアント シークレット"
+      },
+      "ok": {
+        "client": "Google に登録されているクライアントです。",
+        "redirect": "リダイレクト URI が登録されています。",
+        "secret": "シークレットが一致しています。"
+      },
+      "fail": {
+        "client": "Google にこのクライアントが見つかりません。削除された可能性があります。「ウェブ アプリケーション」のクライアントを作り、JSON を貼り直してください。",
+        "redirect": "このリダイレクト URI がクライアントに登録されていません。上のアドレスを「承認済みのリダイレクト URI」に追加して保存してください。",
+        "secret": "シークレットが一致しません。JSON をダウンロードし直して貼り付けてください。"
+      },
+      "waiting": "上の項目を直すと確認できます。",
+      "unknown": "今は確認できませんでした（{code}）。",
+      "slow": "Google Cloud の変更は反映まで数分かかることがあります。保存した直後なら、少し待ってからもう一度確認してください。",
+      "unsure": "確認できなかった項目があります。このまま進む場合は「次へ」を押してください。"
+    }
+  },
+  "errors": {
+    "internal": "うまくいきませんでした。少し待ってからやり直してください。",
+    "network": "取次マスターにつながりません。通信を確認してください。",
+    "signed_out": "ログインが切れました。もう一度ログインしてください。",
+    "invalid_credentials": "メールアドレスかパスワードが違います。",
+    "weak_password": "もっと強いパスワードにしてください。",
+    "invalid_code": "コードが違います。メールを確認してもう一度入力してください。",
+    "expired_code": "コードの有効期限が切れました。もう一度送ってください。",
+    "expired_challenge": "時間がかかりすぎました。最初からやり直してください。",
+    "too_many_requests": "試行回数が多すぎます。数分待ってからやり直してください。",
+    "no_passkey": "パスキーがまだ登録されていません。パスワードでログインしてください。",
+    "passkey_cancelled": "パスキーでのログインを取り消しました。",
+    "passkey_wrong_site": "このパスキーは別の URL のものです。",
+    "passkeys_unavailable": "このデプロイではパスキーが有効になっていません。",
+    "invalid_webhook_url": "Discord か Slack の Webhook URL（https://…）を貼り付けてください。",
+    "need_two_accounts": "先にカレンダーを2つ以上接続してください。",
+    "no_google_client": "先に Google OAuth クライアントを登録してください。",
+    "no_accounts": "先にカレンダーを接続してください。",
+    "send_failed": "Webhook がメッセージを受け付けませんでした。",
+    "not_json": "JSON として読めません。ダウンロードしたファイルの中身をそのまま貼り付けてください。",
+    "desktop_client": "「デスクトップ アプリ」のクライアントです。「ウェブ アプリケーション」で作り直してください。",
+    "missing_fields": "JSON に client_id か client_secret がありません。",
+    "calendar_api_disabled": "Google Cloud のプロジェクトで Google Calendar API が無効です。有効にしてからもう一度接続してください。",
+    "client_rejected": "Google が OAuth クライアントを受け付けませんでした。設定からセットアップをやり直し、新しいクライアント JSON を貼り付けてください。",
+    "google_failed": "Google との接続を完了できませんでした。もう一度お試しください。",
+    "no_refresh_token": "Google からリフレッシュトークンが返りませんでした。もう一度接続してください。",
+    "access_denied": "Google の画面で接続がキャンセルされました。"
+  },
+  "time": {
+    "justNow": "たった今",
+    "minutes": "{n}分前",
+    "hours": "{n}時間前",
+    "never": "まだ",
+    "off": "なし"
+  },
+  "activity": {
+    "sync": "{calendars}つのカレンダーを同期・{written}件書き込み、{deleted}件削除",
+    "sync_failed": "同期に失敗: {error}",
+    "sent": "{webhook} に予定を送信",
+    "send_failed": "{webhook} に送れませんでした: {error}",
+    "connected": "{calendar_id} を接続",
+    "reconnected": "{calendar_id} を再接続",
+    "disconnected": "{calendar_id} の接続を解除",
+    "account_error": "{calendar_id}: ログインが切れました",
+    "setup_complete": "セットアップが終わり、同期を始めました",
+    "empty": "まだありません。最初の同期のあとに表示されます。"
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "product": "Toritsugi Master",
+  "tagline": "Busy-block sync across your Google calendars",
+  "common": {
+    "saved": "Saved",
+    "on": "On",
+    "off": "Off",
+    "done": "Done",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "loading": "Loading…"
+  },
+  "nav": {
+    "overview": "Overview",
+    "accounts": "Accounts",
+    "notifications": "Notifications",
+    "preferences": "Settings",
+    "setup": "Setup"
+  },
+  "overview": {
+    "title": "Overview",
+    "blocks": "Busy blocks",
+    "accounts": "Accounts",
+    "nextDigest": "Next digest",
+    "health": "Account health",
+    "activity": "Recent activity",
+    "ok": "Syncing",
+    "expired": "Sign-in expired",
+    "reconnect": "Reconnect",
+    "syncError": "The last sync failed: {error}",
+    "noAccounts": "No calendars connected yet.",
+    "syncNow": "Sync now",
+    "syncing": "Syncing",
+    "synced": "Synced",
+    "syncedDetail": "{written} added or updated, {deleted} removed",
+    "syncSlow": "The sync is taking a while. The overview updates when it finishes.",
+    "nextSync": "Next sync",
+    "syncQueued": "A sync is already running. Yours runs right after it."
+  },
+  "accounts": {
+    "title": "Accounts",
+    "lead": "Each connected calendar shares its busy time with the others.",
+    "add": "Connect account",
+    "master": "Master",
+    "masterLead": "The master calendar receives full event details. Everyone else only sees “Busy”.",
+    "masterField": "Master account",
+    "masterNone": "No master",
+    "private": "Keep private on master",
+    "privateLead": "Events from these calendars arrive on the master as private events.",
+    "nickname": "Nickname",
+    "nicknameLead": "Shown on the overview and in the daily agenda instead of the email address.",
+    "nicknamePlaceholder": "Work",
+    "editNickname": "Change nickname",
+    "remove": "Disconnect",
+    "removeTitle": "Disconnect {name}?",
+    "removeBody": "Busy blocks Toritsugi Master added to this calendar are deleted over the next few minutes. Your own events stay.",
+    "confirmRemove": "Disconnect",
+    "removed": "Disconnected",
+    "connectedToast": "Connected",
+    "empty": "No calendars yet. Connect your first one."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "lead": "Send tomorrow’s agenda to Discord or Slack every evening.",
+    "add": "Add webhook",
+    "url": "Webhook URL",
+    "format": "Format",
+    "detailed": "Per account",
+    "list": "Merged list",
+    "time": "Send at",
+    "timeLead": "Sent every day at this time.",
+    "test": "Send test",
+    "testSent": "Test message sent",
+    "preview": "Preview",
+    "enabled": "Enabled",
+    "name": "Name",
+    "namePlaceholder": "Family server",
+    "nameHint": "A webhook can’t tell us its channel, so give it a name you’ll recognize.",
+    "remove": "Delete",
+    "removed": "Webhook deleted",
+    "undo": "Undo",
+    "previewEmpty": "Add a webhook to see a preview of tomorrow.",
+    "previewError": "Could not load the preview.",
+    "added": "Webhook added"
+  },
+  "settings": {
+    "title": "Settings",
+    "interval": "Sync interval",
+    "intervalLead": "How often your calendars are checked. Syncs run on the clock: every 5 minutes means :00, :05, :10…, every 30 minutes means :00 and :30. Shorter picks up changes sooner and costs a little more on AWS (every 5 minutes is about $0.05 a month). Notifications go out on the first run at or after their time.",
+    "minutes": "{count} min",
+    "window": "Sync window",
+    "windowLead": "How far ahead events are copied.",
+    "days": "{count} days",
+    "language": "Language",
+    "timezone": "Time zone",
+    "danger": "Danger zone",
+    "rerun": "Run setup again",
+    "rerunLead": "Replace the Google OAuth client or transfer ownership.",
+    "signIn": "Sign-in",
+    "passkeys": "Passkeys",
+    "passkeyLead": "Passkeys registered for this address.",
+    "addPasskey": "Add passkey",
+    "changePassword": "Change password",
+    "signOut": "Sign out",
+    "added": "Added {date}",
+    "licenses": "Open-source licenses",
+    "licensesLead": "Toritsugi Master is MIT licensed and builds on other open-source software.",
+    "viewLicenses": "View licenses",
+    "timezoneLead": "Notification times and \"tomorrow\" follow this time zone.",
+    "useDevice": "Use {tz}",
+    "passkeysEmpty": "No passkeys yet.",
+    "removePasskey": "Remove",
+    "passkeyAdded": "Passkey added",
+    "passkeyRemoved": "Passkey removed",
+    "currentPassword": "Current password",
+    "passwordChanged": "Password changed",
+    "save": "Save"
+  },
+  "tour": {
+    "label": "Quick tour",
+    "steps": [
+      {
+        "title": "Everything at a glance",
+        "body": "Overview shows when the last sync ran and flags any account whose Google sign-in has expired."
+      },
+      {
+        "title": "Choose a master",
+        "body": "Your master calendar gets the full details of every event. The others only see “Busy”, so nothing private leaks between them."
+      },
+      {
+        "title": "Tomorrow, every evening",
+        "body": "Add a Discord or Slack webhook and tomorrow’s agenda arrives at the time you pick. Use Send test to check it."
+      },
+      {
+        "title": "Make it yours",
+        "body": "Change how far ahead to sync and the language here. That’s the tour. Toritsugi Master is now syncing every {minutes} minutes."
+      }
+    ],
+    "skip": "Skip tour",
+    "back": "Back",
+    "next": "Next",
+    "done": "Start using it"
+  },
+  "auth": {
+    "signIn": {
+      "title": "Sign in",
+      "lead": "Sign in to your Toritsugi Master.",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "passkey": "Sign in with a passkey",
+      "or": "or",
+      "firstTime": "First time here? Use the temporary password from your invitation email.",
+      "emailMissing": "Enter your email address.",
+      "emailInvalid": "Enter a valid email address.",
+      "passwordMissing": "Enter your password."
+    },
+    "newPassword": {
+      "title": "Choose your password",
+      "lead": "Replace the temporary password from your invitation with one of your own.",
+      "password": "New password",
+      "confirm": "New password again",
+      "rules": {
+        "length": "At least 8 characters",
+        "upper": "An uppercase letter",
+        "lower": "A lowercase letter",
+        "number": "A number",
+        "symbol": "A symbol"
+      },
+      "mismatch": "The two passwords don't match.",
+      "submit": "Set password"
+    },
+    "forgot": {
+      "link": "Forgot your password?",
+      "title": "Reset your password",
+      "lead": "Enter the email you sign in with. We'll send a 6-digit code to it.",
+      "send": "Send code",
+      "sentTitle": "Check your email",
+      "sentLead": "We sent a 6-digit code to {email}. It works for one hour.",
+      "code": "Code",
+      "codeMissing": "Enter the 6-digit code.",
+      "submit": "Change password",
+      "back": "Back to sign in",
+      "changed": "Password changed",
+      "changedLead": "Sign in with your new password."
+    },
+    "passkey": {
+      "title": "Add a passkey",
+      "lead": "Next time, sign in with Face ID, Touch ID or your device's screen lock. Nothing to type, nothing to leak.",
+      "register": "Add passkey",
+      "registering": "Adding",
+      "registered": "Added",
+      "later": "Not now",
+      "note": "A passkey works only at this address. You can add or remove passkeys in Settings at any time."
+    }
+  },
+  "setup": {
+    "title": "Set up Toritsugi Master",
+    "steps": [
+      "Language",
+      "Google OAuth client",
+      "Calendars"
+    ],
+    "languageLead": "Choose the language for Toritsugi Master. You can change it any time in Settings.",
+    "oauthLead": "Create a “Web application” OAuth client in Google Cloud and add this redirect URI. Set the audience to External and publish the app to production: while it is in testing, Google disconnects calendars after 7 days.",
+    "redirect": "Authorized redirect URI",
+    "copy": "Copy",
+    "copied": "Copied",
+    "clientJson": "Client JSON",
+    "clientJsonHint": "Paste the downloaded client_secret_….json",
+    "calendarsLead": "Connect at least two calendars. You can add more any time.",
+    "back": "Back",
+    "next": "Continue",
+    "start": "Start syncing",
+    "starting": "Starting",
+    "started": "Syncing",
+    "clientSaved": "OAuth client registered",
+    "clientRegistered": "Registered client: {id}",
+    "needTwo": "Connect at least two calendars to start.",
+    "check": {
+      "title": "Settings check",
+      "checking": "Checking with Google",
+      "again": "Check again",
+      "passed": "Your OAuth client looks right",
+      "names": {
+        "client": "Client ID",
+        "redirect": "Redirect URI",
+        "secret": "Client secret"
+      },
+      "ok": {
+        "client": "Google knows this client.",
+        "redirect": "The redirect URI is registered.",
+        "secret": "The client secret matches."
+      },
+      "fail": {
+        "client": "Google doesn't know this client. It may have been deleted. Create a Web application client and paste its JSON again.",
+        "redirect": "This redirect URI isn't registered on the client. Add the address above under Authorized redirect URIs and save.",
+        "secret": "The client secret doesn't match. Download the JSON again and paste it."
+      },
+      "waiting": "Checked once the item above is fixed.",
+      "unknown": "Couldn't confirm this right now ({code}).",
+      "slow": "Changes in Google Cloud can take a few minutes to apply. If you just saved them, wait a moment and check again.",
+      "unsure": "Some items couldn't be confirmed. Press Continue to go on anyway."
+    }
+  },
+  "errors": {
+    "internal": "Something went wrong. Try again in a moment.",
+    "network": "Could not reach Toritsugi Master. Check your connection.",
+    "signed_out": "You were signed out. Sign in again.",
+    "invalid_credentials": "The email or password is wrong.",
+    "weak_password": "Choose a stronger password.",
+    "invalid_code": "That code is wrong. Check the email and try again.",
+    "expired_code": "That code has expired. Request a new one.",
+    "expired_challenge": "That took too long. Start again.",
+    "too_many_requests": "Too many attempts. Wait a few minutes and try again.",
+    "no_passkey": "No passkey is registered yet. Sign in with your password.",
+    "passkey_cancelled": "Passkey sign-in was cancelled.",
+    "passkey_wrong_site": "This passkey belongs to another address.",
+    "passkeys_unavailable": "Passkeys are not turned on for this deployment.",
+    "invalid_webhook_url": "Paste a Discord or Slack webhook URL (https://…).",
+    "need_two_accounts": "Connect at least two calendars first.",
+    "no_google_client": "Register the Google OAuth client first.",
+    "no_accounts": "Connect a calendar first.",
+    "send_failed": "The webhook did not accept the message.",
+    "not_json": "That isn't valid JSON. Paste the whole downloaded file.",
+    "desktop_client": "That is a Desktop app client. Create a “Web application” client instead.",
+    "missing_fields": "The JSON has no client_id or client_secret.",
+    "calendar_api_disabled": "The Google Calendar API is turned off in your Google Cloud project. Enable it and connect again.",
+    "client_rejected": "Google rejected the OAuth client. Run the setup again from Settings and paste a new client JSON.",
+    "google_failed": "Google couldn't finish connecting. Try again.",
+    "no_refresh_token": "Google didn't return a refresh token. Connect again.",
+    "access_denied": "Connecting was cancelled on Google's screen."
+  },
+  "time": {
+    "justNow": "Just now",
+    "minutes": "{n} min ago",
+    "hours": "{n} h ago",
+    "never": "Not yet",
+    "off": "Off"
+  },
+  "activity": {
+    "sync": "Synced {calendars} calendars · {written} written, {deleted} removed",
+    "sync_failed": "Sync failed: {error}",
+    "sent": "Sent the agenda to {webhook}",
+    "send_failed": "Could not send to {webhook}: {error}",
+    "connected": "{calendar_id} connected",
+    "reconnected": "{calendar_id} reconnected",
+    "disconnected": "{calendar_id} disconnected",
+    "account_error": "{calendar_id}: sign-in expired",
+    "setup_complete": "Setup finished. Syncing started.",
+    "empty": "Nothing yet. Activity shows up after the first sync."
+  }
+}
