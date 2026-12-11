@@ -103,6 +103,8 @@
     "windowLead": "何日先までの予定をコピーするか。",
     "days": "{count}日",
     "language": "言語",
+    "translate": "使いたい言語がありませんか？ 翻訳への協力を募集しています。",
+    "translateLink": "言語の追加方法",
     "timezone": "タイムゾーン",
     "danger": "取り扱い注意",
     "rerun": "セットアップをやり直す",
