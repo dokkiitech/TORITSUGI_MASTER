@@ -172,11 +172,12 @@
   "connect": {
     "title": "Connect {app}?",
     "lead": "{app} wants to read your calendars through Toritsugi Master.",
+    "returnsTo": "Returns to",
+    "returnsToLead": "{app} will be sent back to this address. Check that it is the app you are connecting.",
     "can": "It will be able to",
     "read": "See events and free time across every connected Google account",
     "status": "See whether syncing is working",
     "cannot": "It cannot change, add or delete anything.",
-    "returnTo": "You will go back to {host}.",
     "allow": "Allow",
     "deny": "Deny",
     "invalid": "This connection link is not valid any more. Start connecting again from the app.",

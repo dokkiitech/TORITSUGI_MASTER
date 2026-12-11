@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Cancel01Icon, CheckmarkCircle02Icon, FingerPrintIcon, Mail01Icon, SquareLock02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, CheckmarkCircle02Icon, FingerPrintIcon, Globe02Icon, Mail01Icon, SquareLock02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
@@ -318,6 +318,12 @@ export function Connect({ onCancel }: { onCancel: () => void }) {
   if (!client) return <p className="py-16 text-center text-sm text-neutral-500">{t.common.loading}</p>
   return (
     <AuthCard title={format(c.title, { app: client.client_name })} lead={format(c.lead, { app: client.client_name })}>
+      <p className={label}>{c.returnsTo}</p>
+      <div className="mb-2 flex items-center gap-2 rounded-2xl bg-black/5 px-4 py-3 dark:bg-white/10">
+        <HugeiconsIcon icon={Globe02Icon} className="size-4 shrink-0 text-neutral-500" />
+        <code className="min-w-0 font-semibold break-all text-[15px] text-neutral-900 dark:text-white">{client.redirect_host}</code>
+      </div>
+      <p className="mb-6 px-1 text-[13px] text-neutral-500">{format(c.returnsToLead, { app: client.client_name })}</p>
       <p className={label}>{c.can}</p>
       <ul className="mb-4 flex flex-col gap-2 px-1 text-sm text-neutral-700 dark:text-neutral-200">
         {[c.read, c.status].map((line) => (
@@ -327,7 +333,7 @@ export function Connect({ onCancel }: { onCancel: () => void }) {
           </li>
         ))}
       </ul>
-      <p className="mb-6 px-1 text-sm text-neutral-600 dark:text-neutral-300">{c.cannot} {format(c.returnTo, { host: client.redirect_host })}</p>
+      <p className="mb-6 px-1 text-sm text-neutral-600 dark:text-neutral-300">{c.cannot}</p>
       <div className="flex flex-col gap-2 sm:flex-row-reverse">
         <GlassButton size="lg" material="tinted" className={`w-full sm:flex-1 ${BLUE}`} disabled={busy} onClick={() => void answer(api.approveConnect)}>{c.allow}</GlassButton>
         <GlassButton size="lg" className="w-full sm:flex-1" disabled={busy} onClick={() => void answer(api.denyConnect)}>{c.deny}</GlassButton>

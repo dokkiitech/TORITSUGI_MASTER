@@ -67,7 +67,7 @@ def register(key, data):
     if method != "none":
         raise OAuthError("invalid_client_metadata", "Only public clients (token_endpoint_auth_method none) are supported")
     name = data.get("client_name")
-    name = " ".join(name.split())[:60] if isinstance(name, str) and name.strip() else "MCP client"
+    name = " ".join(name.split())[:60] if isinstance(name, str) and name.strip() else urllib.parse.urlsplit(uris[0]).netloc
     payload = b64(json.dumps({"n": name, "r": uris}, separators=(",", ":"), ensure_ascii=False).encode())
     return {
         "client_id": f"{payload}.{sign(key, payload)}",
@@ -105,14 +105,14 @@ def with_query(uri, **params):
     return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
 
 
-def authorization(key, query):
+def authorization(key, query, issuer):
     found = client(key, query.get("client_id"), query.get("redirect_uri"))
     request = {name: query.get(name) for name in ("client_id", "redirect_uri", "code_challenge", "state", "scope", "resource")}
     if query.get("response_type") != "code":
-        return None, with_query(request["redirect_uri"], error="unsupported_response_type", state=request["state"])
+        return None, with_query(request["redirect_uri"], error="unsupported_response_type", state=request["state"], iss=issuer)
     if query.get("code_challenge_method") != "S256" or not request["code_challenge"]:
         return None, with_query(request["redirect_uri"], error="invalid_request",
-                                error_description="PKCE with S256 is required", state=request["state"])
+                                error_description="PKCE with S256 is required", state=request["state"], iss=issuer)
     return {**request, "client_name": found["name"]}, None
 
 
@@ -122,7 +122,7 @@ def prune(state, now):
     connect["grants"] = [g for g in connect["grants"] if datetime.fromisoformat(g["refresh_expires"]) > now]
 
 
-def issue_code(state, request, now):
+def issue_code(state, request, now, issuer):
     client(state["connect"].get("key"), request.get("client_id"), request.get("redirect_uri"))
     if not request.get("code_challenge"):
         raise OAuthError("invalid_request", "code_challenge is required")
@@ -133,12 +133,12 @@ def issue_code(state, request, now):
         "challenge": request["code_challenge"], "resource": request.get("resource"),
         "expires": now_iso(now + CODE_TTL),
     })
-    return with_query(request["redirect_uri"], code=code, state=request.get("state"))
+    return with_query(request["redirect_uri"], code=code, state=request.get("state"), iss=issuer)
 
 
-def denied(state, request):
+def denied(state, request, issuer):
     client(state["connect"].get("key"), request.get("client_id"), request.get("redirect_uri"))
-    return with_query(request["redirect_uri"], error="access_denied", state=request.get("state"))
+    return with_query(request["redirect_uri"], error="access_denied", state=request.get("state"), iss=issuer)
 
 
 def tokens(grant, now):
@@ -239,6 +239,7 @@ def server_metadata(base):
         "token_endpoint_auth_methods_supported": ["none"],
         "revocation_endpoint_auth_methods_supported": ["none"],
         "scopes_supported": [SCOPE],
+        "authorization_response_iss_parameter_supported": True,
     }
 
 

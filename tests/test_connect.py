@@ -48,7 +48,7 @@ class ConnectTests(unittest.TestCase):
         response, body = self.send("POST", "/api/connect/approve", wanted, headers={"x-toritsugi": "1"}, cookies=SIGNED_IN)
         self.assertEqual(response.status, 200)
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(body["redirect"]).query)
-        self.assertEqual(query["state"], [state])
+        self.assertEqual((query["state"], query["iss"]), ([state], [BASE]))
         return query["code"][0]
 
     def token(self, form):
@@ -77,6 +77,7 @@ class ConnectTests(unittest.TestCase):
         _, body = self.send("GET", "/.well-known/oauth-authorization-server")
         self.assertEqual((body["issuer"], body["token_endpoint"]), (BASE, BASE + "/oauth/token"))
         self.assertEqual(body["code_challenge_methods_supported"], ["S256"])
+        self.assertTrue(body["authorization_response_iss_parameter_supported"])
 
     def test_preflight(self):
         response, _ = self.send("OPTIONS", "/mcp")
@@ -90,6 +91,7 @@ class ConnectTests(unittest.TestCase):
         response, _ = self.send("POST", "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "ping"})
         self.assertEqual(response.status, 401)
         self.assertIn(f'resource_metadata="{BASE}/.well-known/oauth-protected-resource"', response.headers["WWW-Authenticate"])
+        self.assertIn('scope="calendar.read"', response.headers["WWW-Authenticate"])
         self.assertEqual(self.rpc("nope", {"jsonrpc": "2.0", "id": 1, "method": "ping"})[0].status, 401)
         self.assertEqual(self.send("GET", "/mcp")[0].status, 405)
 
@@ -98,6 +100,8 @@ class ConnectTests(unittest.TestCase):
             response, body = self.send("POST", "/oauth/register", {"redirect_uris": [uri]})
             self.assertEqual((response.status, body["error"]), (400, "invalid_redirect_uri"))
         self.register("http://localhost:3334/callback")
+        _, body = self.send("POST", "/oauth/register", {"redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"]})
+        self.assertEqual(body["client_name"], "chatgpt.com")
 
     def test_authorize_sends_the_owner_to_the_connect_screen(self):
         client_id = self.register()
@@ -131,7 +135,7 @@ class ConnectTests(unittest.TestCase):
         client_id = self.register()
         _, body = self.send("POST", "/api/connect/deny", {"client_id": client_id, "redirect_uri": REDIRECT, "state": "s"},
                             headers={"x-toritsugi": "1"}, cookies=SIGNED_IN)
-        self.assertEqual(body["redirect"], REDIRECT + "?error=access_denied&state=s")
+        self.assertEqual(body["redirect"], REDIRECT + "?error=access_denied&state=s&iss=" + urllib.parse.quote(BASE, safe=""))
 
     def test_full_flow_and_mcp(self):
         _, tokens = self.connected()

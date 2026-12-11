@@ -607,7 +607,7 @@ class App:
 
     def oauth_authorize(self, request):
         try:
-            wanted, refused = connect.authorization(self.connect_key(), request.query)
+            wanted, refused = connect.authorization(self.connect_key(), request.query, request.base_url)
         except OAuthError as exc:
             return Response(400, f"This app cannot connect to Toritsugi Master: {exc.description}.",
                             "text/plain; charset=utf-8", {"Cache-Control": "no-store"})
@@ -654,7 +654,7 @@ class App:
         wanted, holder = self.connect_request(request.json()), {}
 
         def apply(state):
-            holder["redirect"] = connect.issue_code(state, wanted, datetime.now(timezone.utc))
+            holder["redirect"] = connect.issue_code(state, wanted, datetime.now(timezone.utc), request.base_url)
         try:
             update(self.store, apply)
         except OAuthError as exc:
@@ -665,7 +665,7 @@ class App:
         _, _, jar = self.authed(request)
         state, _ = self.store.get()
         try:
-            redirect = connect.denied(state, self.connect_request(request.json()))
+            redirect = connect.denied(state, self.connect_request(request.json()), request.base_url)
         except OAuthError as exc:
             raise HttpError(400, "invalid_connect_request", exc.description) from None
         return Response.json({"redirect": redirect}, cookies=jar)
@@ -684,7 +684,7 @@ class App:
         if grant is None:
             metadata = request.base_url + "/.well-known/oauth-protected-resource"
             return Response(401, json.dumps({"error": "invalid_token"}), headers={
-                "WWW-Authenticate": f'Bearer resource_metadata="{metadata}", error="invalid_token"',
+                "WWW-Authenticate": f'Bearer resource_metadata="{metadata}", scope="{connect.SCOPE}", error="invalid_token"',
                 "Cache-Control": "no-store"})
         try:
             message = json.loads(request.body or b"null")
