@@ -12,7 +12,9 @@ class TemplateTests(unittest.TestCase):
     def test_release_template_is_filled_and_fits(self):
         text = render_template.render("1.2.3", "https://example.com/t.zip", "a" * 64)
         self.assertNotIn("__", text.replace("__init__", ""))
-        self.assertIn("Default: https://example.com/t.zip", text)
+        self.assertIn("!If [OwnPackage, !Ref CodeUrl, https://example.com/t.zip]", text)
+        self.assertIn("!If [OwnPackage, !Ref CodeSha256, " + "a" * 64 + "]", text)
+        self.assertIn('CodeUrl:\n    Type: String\n    Default: ""', text)
         self.assertIn('src="${Url}brand/mark.png"', text)
         self.assertNotIn("{{url}}", text)
         self.assertLess(len(text.encode()), render_template.LIMIT)
