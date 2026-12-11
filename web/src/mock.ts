@@ -10,6 +10,8 @@ const SAMPLE: Account[] = [
   { calendar_id: 'aiko@side.example.net', label: 'Side project', color: '#a855f7', status: 'expired', error: 'invalid_grant', connected_at: iso(60), blocks: 14 },
 ]
 
+const MOCK_VERSION = 'toritsugi.mock.version'
+
 const state: AppState = {
   settings: { language: 'en', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', sync_every: 5, sync_days: 90, master: null, private_sources: [] },
   google_client: null,
@@ -32,9 +34,18 @@ const state: AppState = {
   redirect_uri: 'https://d1a2b3c4example.cloudfront.net/oauth/callback',
 }
 
+const updatedTo = sessionStorage.getItem(MOCK_VERSION)
+if (updatedTo) state.version = { current: updatedTo, latest: updatedTo, update_available: false, can_update: true }
+
 let update: UpdateStatus = { status: 'UPDATE_COMPLETE', reason: null, running: false, updated_at: iso(600) }
-let signedIn = false
-let invited = true
+const MOCK_SESSION = 'toritsugi.mock.session'
+let signedIn = sessionStorage.getItem(MOCK_SESSION) === '1'
+let invited = !signedIn
+const remember = (on: boolean) => {
+  signedIn = on
+  if (on) sessionStorage.setItem(MOCK_SESSION, '1')
+  else sessionStorage.removeItem(MOCK_SESSION)
+}
 const passkeys: Passkey[] = []
 
 const snapshot = (): AppState => {
@@ -78,18 +89,18 @@ export const mockApi: Api = {
     await wait()
     if (!password) throw new ApiError(401, 'invalid_credentials')
     if (invited) return 'new_password'
-    signedIn = true
+    remember(true)
     return 'ok'
   },
   async newPassword() {
     await wait()
     invited = false
-    signedIn = true
+    remember(true)
   },
   async passkeySignIn() {
     await wait(700)
     if (invited) throw new ApiError(400, 'no_passkey')
-    signedIn = true
+    remember(true)
   },
   async forgot() {
     await wait()
@@ -100,7 +111,7 @@ export const mockApi: Api = {
   },
   async signOut() {
     await wait(200)
-    signedIn = false
+    remember(false)
   },
   async changePassword() {
     await wait()
@@ -188,6 +199,7 @@ export const mockApi: Api = {
     setTimeout(() => {
       update = { status: 'UPDATE_COMPLETE', reason: null, running: false, updated_at: iso() }
       state.version = { current: version, latest: version, update_available: false, can_update: true }
+      sessionStorage.setItem(MOCK_VERSION, version)
     }, 12_000)
     return { ...update, version }
   },

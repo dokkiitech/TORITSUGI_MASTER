@@ -44,7 +44,8 @@
     "updateBody": "CloudFormation updates this stack to the new release. It usually takes 5 to 15 minutes. Syncs keep running, and if anything fails the stack goes back to {current} on its own.",
     "confirmUpdate": "Update",
     "updating": "Updating to {latest}… You can close this page; the update carries on.",
-    "updated": "Updated to {version}",
+    "updated": "Updated to {version}.",
+    "dismiss": "Dismiss",
     "updateFailed": "The update did not finish, so the stack went back to the previous version. {reason}"
   },
   "accounts": {
@@ -113,6 +114,9 @@
     "changePassword": "Change password",
     "signOut": "Sign out",
     "added": "Added {date}",
+    "version": "Version",
+    "versionLead": "This stack runs {current}.",
+    "releaseNotes": "Release notes",
     "licenses": "Open-source licenses",
     "licensesLead": "Toritsugi Master is MIT licensed and builds on other open-source software.",
     "viewLicenses": "View licenses",
