@@ -45,6 +45,7 @@ export type AppState = {
   blocks: number
   activity: Activity[]
   setup_complete: boolean
+  version?: { current: string; latest: string | null; update_available: boolean }
   owner: string
   redirect_uri: string
 }
