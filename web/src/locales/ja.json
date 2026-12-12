@@ -85,7 +85,7 @@
     "preview": "プレビュー",
     "enabled": "有効",
     "name": "名前",
-    "namePlaceholder": "家族のサーバー",
+    "nameMissing": "名前を入力してください",
     "nameHint": "Webhook からはチャンネル名が分からないので、見分けやすい名前を付けてください。",
     "remove": "削除",
     "removed": "Webhook を削除しました",
