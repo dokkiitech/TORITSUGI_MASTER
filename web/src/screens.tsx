@@ -37,7 +37,7 @@ import {
   GlassDialogTitle,
   GlassDialogTrigger,
 } from '@/components/liquid-glass/glass-dialog'
-import { GlassInput } from '@/components/liquid-glass/glass-input'
+import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'
 import {
   GlassPopover,
   GlassPopoverClose,
@@ -633,7 +633,7 @@ export function Notifications() {
               className="flex flex-col gap-3"
               onSubmit={async (e) => {
                 e.preventDefault()
-                const added = await act(() => api.addWebhook(url.trim(), name.trim() || t.notifications.namePlaceholder), t.notifications.added)
+                const added = await act(() => api.addWebhook(url.trim(), name.trim()), t.notifications.added)
                 if (added) {
                   setUrl('')
                   setName('')
@@ -645,9 +645,11 @@ export function Notifications() {
                 <GlassInput size="lg" type="url" required value={url} onValueChange={setUrl} placeholder="https://discord.com/api/webhooks/…" className="w-full" />
               </Field>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <Field name="name" className="min-w-0 flex-1">
+                <Field name="name" className="relative min-w-0 flex-1">
                   <FieldLabel className="mb-2 block px-1 text-[13px] text-neutral-500">{t.notifications.name}</FieldLabel>
-                  <GlassInput size="lg" value={name} onValueChange={setName} placeholder={t.notifications.namePlaceholder} maxLength={60} className="w-full" />
+                  <GlassInput size="lg" required pattern=".*\S.*" value={name} onValueChange={setName} maxLength={60} className="w-full" />
+                  <GlassInputError match="valueMissing">{t.notifications.nameMissing}</GlassInputError>
+                  <GlassInputError match="patternMismatch">{t.notifications.nameMissing}</GlassInputError>
                 </Field>
                 <GlassButton size="lg" type="submit" material="tinted" className={BLUE} icon={<HugeiconsIcon icon={Add01Icon} />} iconPosition="start">
                   {t.notifications.add}
