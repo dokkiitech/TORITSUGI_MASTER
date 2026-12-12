@@ -85,7 +85,7 @@
     "preview": "Preview",
     "enabled": "Enabled",
     "name": "Name",
-    "namePlaceholder": "Family server",
+    "nameMissing": "Enter a name",
     "nameHint": "A webhook can’t tell us its channel, so give it a name you’ll recognize.",
     "remove": "Delete",
     "removed": "Webhook deleted",
