@@ -262,7 +262,7 @@ export function Overview() {
       if (next.sync.last_run === before || next.sync.rerun_at) continue
       if (next.sync.last_error) throw new Error(format(t.overview.syncError, { error: next.sync.last_error }))
       const result = next.sync.last_result
-      toast.success(t.overview.synced, { description: result ? format(t.overview.syncedDetail, { written: result.written, deleted: result.deleted }) : undefined, duration: BRIEF })
+      toast.success(t.overview.synced, { description: result ? format(t.overview.syncedDetail, { written: result.written, deleted: result.deleted }) : undefined, duration: BRIEF + 1000 })
       return
     }
     toast(t.overview.syncSlow)
