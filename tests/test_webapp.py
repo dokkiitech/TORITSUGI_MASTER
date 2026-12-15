@@ -179,6 +179,8 @@ class WebAppTests(unittest.TestCase):
 
     def test_webhooks(self):
         self.assertEqual(self.call("POST", "/api/webhooks", {"url": "https://evil.example/x", "name": "x"}, SIGNED_IN)[1]["error"], "invalid_webhook_url")
+        for name in ("", "   "):
+            self.assertEqual(self.call("POST", "/api/webhooks", {"url": "https://hooks.slack.com/services/T/B/secret", "name": name}, SIGNED_IN)[1]["error"], "invalid_name")
         _, body = self.call("POST", "/api/webhooks", {"url": "https://hooks.slack.com/services/T/B/secret", "name": "Team"}, SIGNED_IN)
         hook = body["webhooks"][0]
         self.assertEqual((hook["service"], hook["url"]), ("slack", "https://hooks.slack.com/services/T/B/secr…"))
