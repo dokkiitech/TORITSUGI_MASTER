@@ -37,7 +37,7 @@ import {
   GlassDialogTitle,
   GlassDialogTrigger,
 } from '@/components/liquid-glass/glass-dialog'
-import { GlassInput } from '@/components/liquid-glass/glass-input'
+import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'
 import {
   GlassPopover,
   GlassPopoverClose,
@@ -558,6 +558,7 @@ export function Notifications() {
   const [hidden, setHidden] = useState<string[]>([])
   const [url, setUrl] = useState('')
   const [name, setName] = useState('')
+  const [nameMissing, setNameMissing] = useState({ empty: false, blank: false })
   const hooks = state.webhooks.filter((h) => !hidden.includes(h.id))
   const remove = (hook: Webhook) => {
     setHidden((ids) => [...ids, hook.id])
@@ -633,7 +634,7 @@ export function Notifications() {
               className="flex flex-col gap-3"
               onSubmit={async (e) => {
                 e.preventDefault()
-                const added = await act(() => api.addWebhook(url.trim(), name.trim() || t.notifications.namePlaceholder), t.notifications.added)
+                const added = await act(() => api.addWebhook(url.trim(), name.trim()), t.notifications.added)
                 if (added) {
                   setUrl('')
                   setName('')
@@ -645,11 +646,14 @@ export function Notifications() {
                 <GlassInput size="lg" type="url" required value={url} onValueChange={setUrl} placeholder="https://discord.com/api/webhooks/…" className="w-full" />
               </Field>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <Field name="name" className="min-w-0 flex-1">
+                <Field name="name" className="relative min-w-0 flex-1">
                   <FieldLabel className="mb-2 block px-1 text-[13px] text-neutral-500">{t.notifications.name}</FieldLabel>
-                  <GlassInput size="lg" value={name} onValueChange={setName} placeholder={t.notifications.namePlaceholder} maxLength={60} className="w-full" />
+                  <GlassInput size="lg" required pattern=".*\S.*" value={name} onValueChange={setName} maxLength={60} className="w-full" />
+                  <GlassInputError match="valueMissing" onShownChange={(empty) => setNameMissing((m) => ({ ...m, empty }))}>{t.notifications.nameMissing}</GlassInputError>
+                  <GlassInputError match="patternMismatch" onShownChange={(blank) => setNameMissing((m) => ({ ...m, blank }))}>{t.notifications.nameMissing}</GlassInputError>
                 </Field>
-                <GlassButton size="lg" type="submit" material="tinted" className={BLUE} icon={<HugeiconsIcon icon={Add01Icon} />} iconPosition="start">
+                <GlassButton size="lg" type="submit" material="tinted" icon={<HugeiconsIcon icon={Add01Icon} />} iconPosition="start"
+                  className={`${BLUE} transition-[margin] duration-200 sm:mt-0 ${nameMissing.empty || nameMissing.blank ? 'mt-9' : 'mt-0'}`}>
                   {t.notifications.add}
                 </GlassButton>
               </div>
