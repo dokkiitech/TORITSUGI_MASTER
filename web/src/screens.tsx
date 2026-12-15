@@ -49,7 +49,7 @@ import {
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'
 import { toast } from '@/components/liquid-glass/glass-toast'
-import { activityText, BRIEF, clock, describe, nameOf, nextSync, SYNC_INTERVALS, SYNC_WINDOWS, useAppState, useData } from '@/data'
+import { activityText, BRIEF, clock, describe, nameOf, nextSync, SYNC_INTERVALS, SYNC_WINDOWS, SYNCED, useAppState, useData } from '@/data'
 import { format, isLang, languageOptions, LOCALES, useI18n } from '@/i18n'
 import { screenMiddle, WAVE_BLUE } from '@/tour'
 import { Dot, Panel, PageTitle, StatusPill } from '@/ui'
@@ -262,7 +262,7 @@ export function Overview() {
       if (next.sync.last_run === before || next.sync.rerun_at) continue
       if (next.sync.last_error) throw new Error(format(t.overview.syncError, { error: next.sync.last_error }))
       const result = next.sync.last_result
-      toast.success(t.overview.synced, { description: result ? format(t.overview.syncedDetail, { written: result.written, deleted: result.deleted }) : undefined, duration: BRIEF })
+      toast.success(t.overview.synced, { description: result ? format(t.overview.syncedDetail, { written: result.written, deleted: result.deleted }) : undefined, duration: SYNCED })
       return
     }
     toast(t.overview.syncSlow)

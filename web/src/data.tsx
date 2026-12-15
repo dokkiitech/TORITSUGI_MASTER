@@ -7,6 +7,7 @@ import { format, useI18n, type Messages } from '@/i18n'
 export const SYNC_INTERVALS = [5, 10, 15, 30] as const
 export const SYNC_WINDOWS = [30, 60, 90, 180] as const
 export const BRIEF = 2000
+export const SYNCED = 3000
 
 export const nameOf = (account: Pick<Account, 'label' | 'calendar_id'>) => account.label || account.calendar_id
 
