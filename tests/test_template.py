@@ -1,4 +1,7 @@
+import json
 import re
+import shutil
+import subprocess
 import sys
 import textwrap
 import unittest
@@ -7,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import render_template
+from toritsugi import connect
 
 
 class TemplateTests(unittest.TestCase):
@@ -32,6 +36,24 @@ class TemplateTests(unittest.TestCase):
         text = render_template.render("1", "https://e", "b" * 64)
         inline = text[text.index("ZipFile: |"):text.index("  Code:\n    Type: Custom")]
         self.assertLess(len(inline), 4096)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_mcp_challenge_asks_apps_without_a_token_to_sign_in(self):
+        block = resource_blocks(render_template.render("1", "https://e", "b" * 64))["McpChallenge"]
+        source = textwrap.dedent(block[block.index("FunctionCode: |\n") + len("FunctionCode: |\n"):])
+
+        def run(method, headers):
+            event = {"context": {"distributionDomainName": "abc.cloudfront.net"},
+                     "request": {"method": method, "uri": "/mcp", "headers": headers}}
+            script = f"{source}\nconsole.log(JSON.stringify(handler({json.dumps(event)})))"
+            return json.loads(subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True).stdout)
+        refused = run("POST", {})
+        self.assertEqual(refused["statusCode"], 401)
+        self.assertEqual(refused["headers"]["www-authenticate"]["value"],
+                         'Bearer resource_metadata="https://abc.cloudfront.net/.well-known/oauth-protected-resource", '
+                         f'scope="{connect.SCOPE}"')
+        self.assertEqual(run("POST", {"authorization": {"value": "Bearer x"}})["uri"], "/mcp")
+        self.assertEqual(run("OPTIONS", {})["uri"], "/mcp")
 
     def test_version_output_stays_a_string(self):
         text = render_template.render("20261211.2", "https://e", "b" * 64)

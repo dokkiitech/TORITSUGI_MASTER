@@ -96,6 +96,7 @@ Toritsugi Master is an MCP server. Copy the URL from **Settings → Connected ap
 
 - **Claude**: Settings → Connectors → **Add custom connector**, paste the URL and press **Connect**.
 - **ChatGPT**: turn on developer mode, then add a custom MCP server with the URL and OAuth sign-in. Which plans and workspaces allow this is up to OpenAI.
+- **Hello** (hello.ai): add a connected app and paste the URL as the server URL. Leave the API key empty; the sign-in page opens next.
 - **Other MCP apps**: add it as a remote (Streamable HTTP) server with OAuth.
 
 The app opens your Toritsugi Master sign-in page and asks you to allow it; check the address it returns to. It can then use three read-only tools:

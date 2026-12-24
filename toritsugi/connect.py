@@ -63,9 +63,6 @@ def register(key, data):
     uris = data.get("redirect_uris")
     if not isinstance(uris, list) or not uris or len(uris) > MAX_REDIRECTS or not all(map(check_redirect, uris)):
         raise OAuthError("invalid_redirect_uri", "redirect_uris must be https (or http on localhost)")
-    method = data.get("token_endpoint_auth_method", "none")
-    if method != "none":
-        raise OAuthError("invalid_client_metadata", "Only public clients (token_endpoint_auth_method none) are supported")
     name = data.get("client_name")
     name = " ".join(name.split())[:60] if isinstance(name, str) and name.strip() else urllib.parse.urlsplit(uris[0]).netloc
     payload = b64(json.dumps({"n": name, "r": uris}, separators=(",", ":"), ensure_ascii=False).encode())
