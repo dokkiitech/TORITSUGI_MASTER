@@ -118,6 +118,13 @@ Resources:
                          cloudfront:UpdateDistribution, cloudfront:UpdateDistributionWithStagingConfig]
                 Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/*
               - Effect: Allow
+                Action: [cloudfront:CreateFunction, cloudfront:DeleteFunction, cloudfront:DescribeFunction, cloudfront:GetFunction,
+                         cloudfront:ListTagsForResource, cloudfront:PublishFunction, cloudfront:TagResource, cloudfront:UntagResource,
+                         cloudfront:UpdateFunction]
+                Resource: !Sub
+                  - arn:aws:cloudfront::${AWS::AccountId}:function/toritsugi-mcp-${Id}
+                  - { Id: !Select [2, !Split ["/", !Ref AWS::StackId]] }
+              - Effect: Allow
                 Action: [cognito-idp:AddCustomAttributes, cognito-idp:AdminCreateUser, cognito-idp:AdminDeleteUser, cognito-idp:AdminGetUser,
                          cognito-idp:CreateUserPoolClient, cognito-idp:DeleteUserPool, cognito-idp:DeleteUserPoolClient, cognito-idp:DescribeUserPool,
                          cognito-idp:DescribeUserPoolClient, cognito-idp:GetUserPoolMfaConfig, cognito-idp:ListTagsForResource, cognito-idp:ListUserPoolClientSecrets,
@@ -405,6 +412,36 @@ Resources:
       Principal: "*"
       InvokedViaFunctionUrl: true
 
+  McpChallenge:
+    Type: AWS::CloudFront::Function
+    DependsOn: WebFunction
+    Properties:
+      Name: !Sub
+        - toritsugi-mcp-${Id}
+        - { Id: !Select [2, !Split ["/", !Ref AWS::StackId]] }
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Toritsugi Master - asks MCP apps to sign in
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          if (request.method === 'OPTIONS' || request.headers.authorization) return request;
+          var metadata = 'https://' + event.context.distributionDomainName + '/.well-known/oauth-protected-resource';
+          return {
+            statusCode: 401,
+            statusDescription: 'Unauthorized',
+            headers: {
+              'www-authenticate': { value: 'Bearer resource_metadata="' + metadata + '", scope="calendar.read"' },
+              'content-type': { value: 'application/json' },
+              'cache-control': { value: 'no-store' },
+              'access-control-allow-origin': { value: '*' },
+              'access-control-expose-headers': { value: 'WWW-Authenticate, Mcp-Session-Id' }
+            },
+            body: { encoding: 'text', data: '{"error": "unauthorized"}' }
+          };
+        }
+
   Site:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -422,6 +459,17 @@ Resources:
             OriginCustomHeaders:
               - HeaderName: X-Toritsugi-Origin
                 HeaderValue: !Select [2, !Split ["/", !Ref AWS::StackId]]
+        CacheBehaviors:
+          - PathPattern: /mcp
+            TargetOriginId: web
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+            FunctionAssociations:
+              - { EventType: viewer-request, FunctionARN: !GetAtt McpChallenge.FunctionMetadata.FunctionARN }
         DefaultCacheBehavior:
           TargetOriginId: web
           ViewerProtocolPolicy: redirect-to-https
