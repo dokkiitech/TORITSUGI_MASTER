@@ -103,6 +103,12 @@ class ConnectTests(unittest.TestCase):
         _, body = self.send("POST", "/oauth/register", {"redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"]})
         self.assertEqual(body["client_name"], "chatgpt.com")
 
+    def test_registration_turns_confidential_clients_into_public_ones(self):
+        for method in ("client_secret_post", "client_secret_basic"):
+            response, body = self.send("POST", "/oauth/register", {"redirect_uris": [REDIRECT], "token_endpoint_auth_method": method})
+            self.assertEqual((response.status, body["token_endpoint_auth_method"]), (201, "none"))
+            self.assertNotIn("client_secret", body)
+
     def test_authorize_sends_the_owner_to_the_connect_screen(self):
         client_id = self.register()
         query = {"response_type": "code", "client_id": client_id, "redirect_uri": REDIRECT, "code_challenge": CHALLENGE,
