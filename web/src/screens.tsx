@@ -99,12 +99,12 @@ const REPOSITORY = 'https://github.com/dokkiitech/TORITSUGI_MASTER'
 
 const PENDING_UPDATE = 'toritsugi.update'
 
-type PendingUpdate = { target: string; until: number; known?: string[] }
+type PendingUpdate = { target: string; until: number }
 
 function readPending(): PendingUpdate | null {
   try {
     const pending = JSON.parse(localStorage.getItem(PENDING_UPDATE) ?? 'null') as PendingUpdate | null
-    if (pending?.target) return pending
+    if (pending?.target && pending.until > Date.now()) return pending
   } catch {
     return null
   }
@@ -156,7 +156,7 @@ function UpdateNotice() {
     if (!version?.latest) return
     try {
       await api.startUpdate()
-      const next = { target: version.latest, until: Date.now() + 45 * 60_000, known: Object.keys(t.news) }
+      const next = { target: version.latest, until: Date.now() + 45 * 60_000 }
       localStorage.setItem(PENDING_UPDATE, JSON.stringify(next))
       setPending(next)
     } catch (error) {
@@ -168,17 +168,9 @@ function UpdateNotice() {
       localStorage.removeItem(PENDING_UPDATE)
       setPending(null)
     }
-    const news = Object.entries(t.news).filter(([id]) => !pending.known?.includes(id))
     return (
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-900 dark:text-emerald-200">
-        <div className="min-w-0 flex-1 basis-60">
-          <p className={news.length ? 'font-semibold' : undefined}>{format(t.overview.updated, { version: pending.target })}</p>
-          {news.length > 0 && (
-            <ul className="mt-1 list-disc space-y-1 pl-5">
-              {news.map(([id, text]) => <li key={id}>{text}</li>)}
-            </ul>
-          )}
-        </div>
+        <p className="min-w-0 flex-1 basis-60">{format(t.overview.updated, { version: pending.target })}</p>
         <span className="flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold">
           <a className="underline-offset-2 hover:underline" href={`${REPOSITORY}/releases/tag/v${pending.target}`} target="_blank" rel="noopener noreferrer">{t.overview.whatsNew}</a>
           <button type="button" className="underline-offset-2 hover:underline" onClick={dismiss}>{t.overview.dismiss}</button>

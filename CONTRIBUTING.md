@@ -73,7 +73,6 @@ The release pull request from `development` into `main` and Dependabot's branche
 - **No code comments.** Name things so the code explains itself. The vendored Liquid Glass UI keeps its own comments.
 - **`web/src/components/liquid-glass/` is vendored** from [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) and is not edited here. Fix problems upstream, or work around them in our own components.
 - **Text in the web UI** lives in `web/src/locales/`. English (`en.json`) is the reference; add every new key to `ja.json` as well. Emails are English only.
-- **What's new**: when a change is worth telling the owner about, add one short sentence under a new key at the top of `news` in `en.json` and `ja.json`. After an update, the overview lists the keys the previous version did not have, so never rename one.
 - **Responsive layout**: check new or changed screens at 375 px wide. The page must never scroll sideways.
 - **CloudFormation**: the rendered template has to stay under 51,200 bytes, and the inline setup function may use only the standard library and `boto3`. `tests/test_template.py` checks both.
 - **Security**: secrets (refresh tokens, client secrets, webhook URLs) never go back to the browser, into logs or into URLs. Every state-changing API call needs the `X-Toritsugi: 1` header.
