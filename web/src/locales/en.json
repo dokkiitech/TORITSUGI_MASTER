@@ -48,6 +48,10 @@
     "dismiss": "Dismiss",
     "updateFailed": "The update did not finish, so the stack went back to the previous version. {reason}"
   },
+  "news": {
+    "hello-mcp": "Hello and more AI apps can now find the sign-in page when you add the MCP URL.",
+    "update-summary": "After an update, the overview now sums up what changed."
+  },
   "accounts": {
     "title": "Accounts",
     "lead": "Each connected calendar shares its busy time with the others.",
